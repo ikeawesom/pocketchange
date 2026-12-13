@@ -4,3 +4,4 @@ PROMPT.md
 DECISIONS.md
 HANDOVER.md
 node_modules
+.env*
