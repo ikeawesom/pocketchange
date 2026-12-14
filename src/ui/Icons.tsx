@@ -57,3 +57,16 @@ export const Backspace = () => (
     <path d="M12.5 9.5l5 5M17.5 9.5l-5 5" />
   </Svg>
 )
+export const PayIcon = () => (
+  <Svg>
+    <rect x="3" y="7" width="18" height="11" rx="2" />
+    <circle cx="12" cy="12.5" r="2.5" />
+    <path d="M6 4h12" />
+  </Svg>
+)
+export const TripsIcon = () => (
+  <Svg>
+    <path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" />
+    <circle cx="12" cy="10" r="2" />
+  </Svg>
+)

@@ -1,19 +1,24 @@
-/* PocketChange - "till receipt". Tokens per .scratch/ui-spec.md. Chrome is neutral;
-   the only saturated colour is the money (chips). */
+/* PocketChange - D3 Travel / passport. Chrome is sand and navy; the only saturated
+   colour besides the accent is the money (chips, fixed in both themes). */
 :root {
-  --bg: #F4F1EA;
-  --surface: #FFFFFF;
-  --surface-2: #EAE5DA;
-  --text: #1B1F24;
-  --muted: #585E66;
-  --border: #D6CFC1;
-  --accent: #1F4E79;
-  --on-accent: #FFFFFF;
+  --bg: #F3ECDF;
+  --surface: #FBF7EF;
+  --surface-2: #EDE4D3;
+  --text: #1D2B4F;
+  --muted: #5C6478;
+  --border: #D9CDB6;
+  --perf: #C9BBA0;
+  --accent: #1D2B4F;
+  --on-accent: #FBF7EF;
+  --accent-2: #C8553D;
+  --stamp: #B23A2E;
   --warn: #8A5A00;
   --warn-bg: #FBF0D9;
   --danger: #B3261E;
   --ok: #2E6B3F;
-  --focus: #1F4E79;
+  --focus: #1D2B4F;
+  --tab-active-bg: #1D2B4F;
+  --tab-active-fg: #FBF7EF;
 
   --chip-ink-dark: #14171A;
   --chip-ink-light: #FFFFFF;
@@ -32,51 +37,91 @@
 
   --glow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
   --t-fast: 150ms;
-  --t-med: 220ms;
+  --t-med: 260ms;
+  --t-slow: 420ms;
   --ease: ease-out;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-head: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --font-ui: var(--font-body);
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #121417;
-    --surface: #1B1E23;
-    --surface-2: #24282E;
-    --text: #ECEAE4;
-    --muted: #A3A8AE;
-    --border: #343941;
-    --accent: #9CC3EE;
-    --on-accent: #0E1A27;
-    --warn: #F0C36A;
-    --warn-bg: #2E2615;
-    --danger: #F2B8B5;
-    --ok: #9ED6A8;
-    --focus: #9CC3EE;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* Midnight Passport */
 :root[data-theme='dark'] {
-  --bg: #121417;
-  --surface: #1B1E23;
-  --surface-2: #24282E;
-  --text: #ECEAE4;
-  --muted: #A3A8AE;
-  --border: #343941;
-  --accent: #9CC3EE;
-  --on-accent: #0E1A27;
+  --bg: #12182A;
+  --surface: #1A2238;
+  --surface-2: #232C45;
+  --text: #F3ECDF;
+  --muted: #A8AEC0;
+  --border: #2F3A58;
+  --perf: #3B4768;
+  --accent: #C8553D;
+  --on-accent: #FFF8EE;
+  --accent-2: #E07A62;
+  --stamp: #E0735F;
   --warn: #F0C36A;
   --warn-bg: #2E2615;
   --danger: #F2B8B5;
   --ok: #9ED6A8;
-  --focus: #9CC3EE;
+  --focus: #F3ECDF;
+  --tab-active-bg: #C8553D;
+  --tab-active-fg: #FFF8EE;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] {
+    color-scheme: dark;
+    --bg: #12182A;
+    --surface: #1A2238;
+    --surface-2: #232C45;
+    --text: #F3ECDF;
+    --muted: #A8AEC0;
+    --border: #2F3A58;
+    --perf: #3B4768;
+    --accent: #C8553D;
+    --on-accent: #FFF8EE;
+    --accent-2: #E07A62;
+    --stamp: #E0735F;
+    --warn: #F0C36A;
+    --warn-bg: #2E2615;
+    --danger: #F2B8B5;
+    --ok: #9ED6A8;
+    --focus: #F3ECDF;
+    --tab-active-bg: #C8553D;
+    --tab-active-fg: #FFF8EE;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --t-fast: 0ms;
     --t-med: 0ms;
+    --t-slow: 0ms;
+    --ease-out: linear;
+    --ease-spring: linear;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
@@ -89,7 +134,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-ui);
+  font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
 }
@@ -120,8 +165,7 @@ button {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top) max(var(--s4), env(safe-area-inset-right)) max(var(--s3), env(safe-area-inset-bottom))
-    max(var(--s4), env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) max(var(--s4), env(safe-area-inset-right)) 0 max(var(--s4), env(safe-area-inset-left));
   overflow-x: hidden;
 }
 
@@ -168,6 +212,7 @@ button {
 }
 
 .currency-code {
+  font-family: var(--font-head);
   font-weight: 700;
   font-size: 1.125rem;
 }
@@ -207,6 +252,7 @@ button {
 
 /* Price + notices */
 .price {
+  font-family: var(--font-head);
   text-align: right;
   font-size: clamp(40px, 12vw, 56px);
   font-weight: 700;
@@ -308,8 +354,9 @@ button {
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
+  font-family: var(--font-mono);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   color: var(--muted);
 }
 
@@ -332,7 +379,7 @@ button {
 
 .perforation {
   flex: none;
-  border-top: 2px dashed var(--border);
+  border-top: 2px dashed var(--perf);
   margin: 0 var(--s1);
 }
 
@@ -455,7 +502,7 @@ button {
   background: var(--bg);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   padding-bottom: env(safe-area-inset-bottom);
-  animation: sheet-in var(--t-med) var(--ease);
+  animation: sheet-in var(--t-med) var(--ease-spring);
 }
 
 .sheet:focus {
@@ -465,6 +512,7 @@ button {
 @keyframes sheet-in {
   from {
     opacity: 0;
+    transform: translateY(24px);
   }
   to {
     opacity: 1;
@@ -482,6 +530,7 @@ button {
 }
 
 .sheet-title {
+  font-family: var(--font-head);
   margin: 0;
   font-size: 1.125rem;
 }
@@ -881,4 +930,125 @@ button {
 .toast .btn-ghost {
   color: var(--bg);
   text-decoration: underline;
+}
+
+/* Header: boarding-pass feel */
+.topbar {
+  border-bottom: 1px dashed var(--perf);
+  margin-bottom: var(--s1);
+}
+
+.trip-stamp {
+  flex: none;
+  padding: 2px var(--s2);
+  border: 1.5px solid var(--stamp);
+  border-radius: var(--s1);
+  color: var(--stamp);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  transform: rotate(-2deg);
+}
+
+/* Tab bar */
+.tabbar {
+  flex: none;
+  display: flex;
+  margin: 0 calc(-1 * var(--s4));
+  padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.tab {
+  flex: 1;
+  min-height: 56px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 0 var(--s1);
+  border-radius: var(--r-md);
+  color: var(--muted);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  transition: box-shadow var(--t-fast) var(--ease), background var(--t-med) var(--ease-out),
+    color var(--t-med) var(--ease-out);
+}
+
+.tab:hover {
+  box-shadow: var(--glow);
+}
+
+.tab[aria-current='page'] {
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
+}
+
+/* Placeholder cards */
+.placeholder {
+  padding: var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.placeholder h1 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+}
+
+.placeholder p {
+  margin: 0;
+}
+
+/* Route transitions (View Transitions API; direction set on <html data-dir>) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--t-med);
+  animation-timing-function: var(--ease-out);
+}
+
+:root[data-dir='fwd']::view-transition-old(root) {
+  animation-name: vt-out-left;
+}
+:root[data-dir='fwd']::view-transition-new(root) {
+  animation-name: vt-in-right;
+}
+:root[data-dir='back']::view-transition-old(root) {
+  animation-name: vt-out-right;
+}
+:root[data-dir='back']::view-transition-new(root) {
+  animation-name: vt-in-left;
+}
+
+@keyframes vt-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes vt-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes vt-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
 }

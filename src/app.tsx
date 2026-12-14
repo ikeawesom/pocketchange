@@ -6,6 +6,7 @@ import { pressKey, toMinor } from './lib/keypad.ts'
 import { noticesFor } from './lib/notices.ts'
 import type { Wallet } from './engine/types.ts'
 import { isPositiveNumber, isString, readJSON, remove, writeJSON } from './lib/storage.ts'
+import { useRoute } from './lib/router.ts'
 import { rateFor } from './rates/rates.ts'
 import { useRates } from './rates/useRates.ts'
 import { defaultLowThreshold, isLow, isoDay, sanitizeWallet, total } from './wallet/wallet.ts'
@@ -19,6 +20,7 @@ import { PaidSheet } from './ui/PaidSheet.tsx'
 import { PriceDisplay } from './ui/PriceDisplay.tsx'
 import { RatesLine } from './ui/RatesLine.tsx'
 import { SettingsSheet } from './ui/SettingsSheet.tsx'
+import { TabBar } from './ui/TabBar.tsx'
 import { Toast } from './ui/Toast.tsx'
 import { TopBar } from './ui/TopBar.tsx'
 import { Tray } from './ui/Tray.tsx'
@@ -57,6 +59,7 @@ export function App() {
   const [lows, setLows] = useState<Record<string, number>>({})
   const [toast, setToast] = useState<ToastState | null>(null)
   const rates = useRates(home)
+  const route = useRoute()
 
   const currency = byCode(code)
   const homeCurrency = byCode(home)
@@ -99,7 +102,7 @@ export function App() {
 
   // Physical keyboard: digits, ".", Backspace, Escape (clear). Off while a sheet is open.
   useEffect(() => {
-    if (sheet !== null) return
+    if (sheet !== null || route.name !== 'pay') return
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const t = e.target as HTMLElement | null
@@ -115,7 +118,7 @@ export function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sheet, minorUnits])
+  }, [sheet, route.name, minorUnits])
 
   const close = () => setSheet(null)
 
@@ -170,6 +173,8 @@ export function App() {
   return (
     <div class="app">
       <TopBar currency={currency} onOpen={setSheet} />
+      {route.name === 'pay' ? (
+        <>
       <div class="rates-line">
         <RatesLine
           currency={currency}
@@ -217,6 +222,25 @@ export function App() {
           </button>
         )}
       </main>
+        </>
+      ) : (
+        <main class="main">
+          <section class="placeholder">
+            <h1>{route.name === 'trips' ? 'Trips' : route.name === 'wallet' ? 'Wallet' : 'Settings'}</h1>
+            <p class="muted">Coming in this redesign.</p>
+            {route.name === 'wallet' && (
+              <button type="button" class="btn" onClick={() => setSheet('wallet')}>
+                Open {code} wallet
+              </button>
+            )}
+            {route.name === 'settings' && (
+              <button type="button" class="btn" onClick={() => setSheet('settings')}>
+                Open settings
+              </button>
+            )}
+          </section>
+        </main>
+      )}
 
       {wallet && isLow(wallet, currency, lowThreshold) && (
         <LowCashBar totalText={money(total(wallet, currency), code)} onOpen={() => setSheet('wallet')} />
@@ -231,7 +255,8 @@ export function App() {
         />
       )}
 
-      <Keypad minorUnits={minorUnits} onKey={press} />
+      {route.name === 'pay' && <Keypad minorUnits={minorUnits} onKey={press} />}
+      <TabBar route={route} />
 
       {sheet === 'currency' && (
         <CurrencySheet currencies={ALL_CURRENCIES} current={code} onPick={pickCurrency} onClose={close} />

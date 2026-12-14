@@ -3,7 +3,7 @@ import { ChevronDown, Guide, SettingsIcon, WalletIcon } from './Icons.tsx'
 
 interface Props {
   currency: Currency
-  onOpen: (sheet: 'currency' | 'guide' | 'settings' | 'wallet') => void
+  onOpen: (sheet: 'currency' | 'guide') => void
 }
 
 export function TopBar({ currency, onOpen }: Props) {
@@ -24,10 +24,10 @@ export function TopBar({ currency, onOpen }: Props) {
         <button type="button" class="icon-btn" aria-label="Note guide" aria-haspopup="dialog" onClick={() => onOpen('guide')}>
           <Guide />
         </button>
-        <button type="button" class="icon-btn" aria-label="Wallet" aria-haspopup="dialog" onClick={() => onOpen('wallet')}>
+        <button type="button" class="icon-btn" aria-label="Wallet" onClick={() => (location.hash = '#/wallet/holding')}>
           <WalletIcon />
         </button>
-        <button type="button" class="icon-btn" aria-label="Settings" aria-haspopup="dialog" onClick={() => onOpen('settings')}>
+        <button type="button" class="icon-btn" aria-label="Settings" onClick={() => (location.hash = '#/settings')}>
           <SettingsIcon />
         </button>
       </div>
