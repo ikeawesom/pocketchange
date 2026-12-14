@@ -10,13 +10,15 @@ interface Props {
   currency: Currency
   empty: string
   badge?: ComponentChildren
-  /** Changes when the shown option changes, so the chips drop in again. */
+  /** Changes only on settle (Done, option switch, pick, currency), so the chips drop in again. */
   animKey?: string
+  /** Chips animate only when true (false while typing). */
+  animate?: boolean
   tone?: 'out' | 'back'
 }
 
 /** One half of the boarding-pass ticket. */
-export function Tray({ title, total, items, currency, empty, badge, animKey, tone = 'out' }: Props) {
+export function Tray({ title, total, items, currency, empty, badge, animKey, animate = false, tone = 'out' }: Props) {
   return (
     <section class={`tray tray-${tone}`} aria-label={title}>
       <div class="tray-head">
@@ -26,7 +28,7 @@ export function Tray({ title, total, items, currency, empty, badge, animKey, ton
         </div>
         <span class="tray-total">{total}</span>
       </div>
-      <div class="tray-chips" key={animKey}>
+      <div class="tray-chips" key={animKey} data-animate={animate ? 'true' : 'false'}>
         {items.length === 0 && <span class="tray-empty">{empty}</span>}
         {items.map((it, i) => {
           const d = denomFor(currency, it.value)

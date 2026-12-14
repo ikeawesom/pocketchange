@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Currency } from '../data/schema.ts'
 import type { Pick } from '../engine/custom.ts'
 import type { Notice } from '../lib/notices.ts'
@@ -53,6 +53,23 @@ export function PayScreen(p: Props) {
   const [kpOpen, setKpOpen] = useState(true)
   const hasResult = price > 0 && result.options.length > 0
   const collapsed = hasResult && !kpOpen
+  // Motion plays only on settle (Done, option switch, My own pick, currency change), never per keystroke.
+  const [settleN, setSettleN] = useState(0)
+  const [settled, setSettled] = useState(false)
+  const settle = () => {
+    setSettleN((n) => n + 1)
+    setSettled(true)
+  }
+  const prevCode = useRef(currency.code)
+  useEffect(() => {
+    if (prevCode.current === currency.code) return
+    prevCode.current = currency.code
+    settle()
+  }, [currency.code])
+  const done = () => {
+    setKpOpen(false)
+    settle()
+  }
 
   const onKey = p.onKey
   useEffect(() => {
@@ -61,6 +78,13 @@ export function PayScreen(p: Props) {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const t = e.target as HTMLElement | null
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      if (e.key === 'Enter') {
+        if (t && t.closest('a,[role=radio]')) return
+        if (!hasResult) return
+        e.preventDefault()
+        done()
+        return
+      }
       let key: string | null = null
       if (/^[0-9]$/.test(e.key) || e.key === '.') key = e.key
       else if (e.key === 'Backspace') key = 'back'
@@ -68,14 +92,16 @@ export function PayScreen(p: Props) {
       if (key === null) return
       e.preventDefault()
       setKpOpen(true)
+      setSettled(false)
       onKey(key)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [p.active, onKey])
+  }, [p.active, onKey, hasResult])
 
   const press = (key: string) => {
     setKpOpen(true)
+    setSettled(false)
     p.onKey(key)
   }
 
@@ -87,7 +113,8 @@ export function PayScreen(p: Props) {
   const handItems = customMode ? pickItems : (option?.handOver ?? [])
   const handTotal = customMode ? p.pickTotal : (option?.pay ?? 0)
   const showHand = customMode ? p.pickTotal > 0 : option !== undefined
-  const animKey = `${customMode ? 'c' : p.index}-${hasResult ? 1 : 0}`
+  const animKey = String(settleN)
+  const paidShown = !!p.wallet && price > 0 && !!option
   const fmt = (n: number) => money(n, code)
   const priceText = `${currency.symbol}${p.input === '' ? '0' : formatTyped(p.input)}`
 
@@ -122,8 +149,10 @@ export function PayScreen(p: Props) {
         <OptionSwitcher
           options={result.options}
           index={p.index}
+          hasResult={hasResult}
           onChange={(i) => {
             if (hasResult) setKpOpen(false)
+            settle()
             p.onSwitch(i)
           }}
         />
@@ -137,6 +166,7 @@ export function PayScreen(p: Props) {
             total={p.pickTotal}
             onChange={(v, c) => {
               setKpOpen(false)
+              settle()
               p.onPick(v, c)
             }}
           />
@@ -147,7 +177,8 @@ export function PayScreen(p: Props) {
             title="Hand over"
             tone="out"
             animKey={animKey}
-            total={showHand ? <CountUp value={handTotal} format={fmt} /> : ''}
+            animate={settled}
+            total={showHand ? <CountUp key={animKey} value={handTotal} format={fmt} animate={settled} /> : ''}
             items={handItems}
             currency={currency}
             empty={customMode ? 'Pick notes above' : 'Type a price'}
@@ -158,33 +189,46 @@ export function PayScreen(p: Props) {
             title="You get back"
             tone="back"
             animKey={animKey}
+            animate={settled}
             total={
-              showChange ? option.overpay === 0 ? 'No change' : <CountUp value={option.overpay} format={fmt} /> : ''
+              showChange ? option.overpay === 0 ? 'No change' : <CountUp key={animKey} value={option.overpay} format={fmt} animate={settled} /> : ''
             }
             items={showChange ? option.change : []}
             currency={currency}
             empty={showChange ? 'Exact amount - nothing comes back' : '-'}
           />
         </div>
-
-        {p.wallet && price > 0 && option && (
-          <button type="button" class="btn btn-primary btn-block btn-paid" onClick={() => p.onOpen('paid')}>
-            Paid {money(p.due, code)}
-          </button>
-        )}
       </main>
 
       {p.lowBar}
 
       <Keypad
         minorUnits={currency.minorUnits}
+        code={code}
         onKey={press}
         collapsed={collapsed}
-        canCollapse={hasResult}
-        priceText={priceText}
-        onExpand={() => setKpOpen(true)}
-        onCollapse={() => setKpOpen(false)}
+        canDone={hasResult}
+        onDone={done}
       />
+
+      {collapsed && (
+        <div class="pay-bar">
+          <button
+            type="button"
+            class={`pay-bar-edit${paidShown ? '' : ' pay-bar-edit-wide'}`}
+            aria-expanded="false"
+            onClick={() => setKpOpen(true)}
+          >
+            <span>Edit amount</span>
+            <strong>{priceText}</strong>
+          </button>
+          {paidShown && (
+            <button type="button" class="btn btn-primary pay-bar-paid" onClick={() => p.onOpen('paid')}>
+              Paid {money(p.due, code)}
+            </button>
+          )}
+        </div>
+      )}
     </>
   )
 }

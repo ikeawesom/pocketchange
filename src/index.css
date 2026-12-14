@@ -39,6 +39,7 @@
   --t-fast: 150ms;
   --t-med: 260ms;
   --t-slow: 420ms;
+  --t-sheet: 280ms;
   --ease: ease-out;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -67,7 +68,7 @@
   --muted: #A8AEC0;
   --border: #2F3A58;
   --perf: #3B4768;
-  --accent: #C8553D;
+  --accent: #B84A33;
   --on-accent: #FFF8EE;
   --accent-2: #E07A62;
   --stamp: #E0735F;
@@ -76,7 +77,7 @@
   --danger: #F2B8B5;
   --ok: #9ED6A8;
   --focus: #F3ECDF;
-  --tab-active-bg: #C8553D;
+  --tab-active-bg: #B84A33;
   --tab-active-fg: #FFF8EE;
 }
 
@@ -90,7 +91,7 @@
     --muted: #A8AEC0;
     --border: #2F3A58;
     --perf: #3B4768;
-    --accent: #C8553D;
+    --accent: #B84A33;
     --on-accent: #FFF8EE;
     --accent-2: #E07A62;
     --stamp: #E0735F;
@@ -99,29 +100,8 @@
     --danger: #F2B8B5;
     --ok: #9ED6A8;
     --focus: #F3ECDF;
-    --tab-active-bg: #C8553D;
+    --tab-active-bg: #B84A33;
     --tab-active-fg: #FFF8EE;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --t-fast: 0ms;
-    --t-med: 0ms;
-    --t-slow: 0ms;
-    --ease-out: linear;
-    --ease-spring: linear;
-  }
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }
 
@@ -497,7 +477,7 @@ button.price-btn:hover {
   font-size: 0.9375rem;
 }
 
-.tray-chips .chip {
+.tray-chips[data-animate='true'] .chip {
   animation: chip-drop var(--t-slow) var(--ease-spring) both;
   animation-delay: calc(var(--i, 0) * 40ms);
 }
@@ -557,55 +537,50 @@ button.price-btn:hover {
   overflow: hidden;
 }
 
-.keypad-handle {
-  width: 100%;
-  height: 28px;
+.pay-bar {
+  flex: none;
   display: flex;
-  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  animation: bar-in var(--t-med) var(--ease-out);
+}
+
+.pay-bar-edit {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-md);
-  transition: box-shadow var(--t-fast) var(--ease);
-}
-
-.keypad-handle:hover {
-  box-shadow: var(--glow);
-}
-
-.keypad-handle span {
-  width: 40px;
-  height: 4px;
-  border-radius: var(--r-pill);
-  background: var(--perf);
-}
-
-.keypad-bar {
-  width: 100%;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
   padding: 0 var(--s4);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--muted);
-  animation: bar-in var(--t-med) var(--ease-out);
   transition: box-shadow var(--t-fast) var(--ease);
 }
 
-.keypad-bar:hover {
+.pay-bar-edit-wide {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pay-bar-edit:hover {
   box-shadow: var(--glow);
 }
 
-.keypad-bar strong {
+.pay-bar-edit strong {
   font-family: var(--font-head);
   font-size: 1rem;
   color: var(--text);
+}
+
+.pay-bar-paid {
+  flex: 1;
+  min-height: 52px;
 }
 
 @keyframes bar-in {
@@ -647,6 +622,19 @@ button.price-btn:hover {
   background: var(--surface-2);
 }
 
+.key-done {
+  grid-column: 1 / -1;
+  min-height: 52px;
+  font-size: 1.125rem;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.key-done:active:not(:disabled) {
+  background: var(--accent);
+}
+
 .key:disabled {
   opacity: 0.35;
   cursor: default;
@@ -679,9 +667,8 @@ button.price-btn:hover {
   background: var(--bg);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   padding-bottom: env(safe-area-inset-bottom);
-  /* The spring overshoots upward; the shadow fills the sliver under the sheet. */
   box-shadow: 0 48px 0 var(--bg);
-  animation: sheet-in var(--t-slow) var(--ease-spring);
+  animation: sheet-in var(--t-sheet) var(--ease-out);
 }
 
 .sheet:focus {
@@ -1125,7 +1112,7 @@ button.price-btn:hover {
   min-width: 0;
   max-width: 44vw;
   padding: 2px 6px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1325,10 +1312,6 @@ button.price-btn:hover {
   font-weight: 600;
 }
 
-.btn-paid {
-  flex: none;
-}
-
 /* Short phones (375x667): tighten the Pay stack so the result fits above the keypad bar. */
 @media (max-height: 700px) {
   .price {
@@ -1346,5 +1329,55 @@ button.price-btn:hover {
   }
   .segment {
     min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 150ms;
+    --t-med: 150ms;
+    --t-slow: 150ms;
+    --t-sheet: 150ms;
+    --ease-out: ease-out;
+    --ease-spring: ease-out;
+  }
+  /* Fades only: no translate or scale. */
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes chip-drop {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bar-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes vt-out-left {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes vt-out-right {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes vt-in-left {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes vt-in-right {
+    from {
+      opacity: 0;
+    }
+  }
+  .segment-pill {
+    transition: none;
   }
 }

@@ -12,10 +12,12 @@ interface Props {
   /** 0..options.length - 1 = engine option, options.length = My own (always last). */
   index: number
   onChange: (i: number) => void
+  /** false (price 0) renders nothing. */
+  hasResult: boolean
 }
 
-export function OptionSwitcher({ options, index, onChange }: Props) {
-  if (options.length < 1) return null
+export function OptionSwitcher({ options, index, onChange, hasResult }: Props) {
+  if (!hasResult || options.length < 1) return null
   const count = options.length + 1
 
   const onKeyDown = (e: KeyboardEvent) => {

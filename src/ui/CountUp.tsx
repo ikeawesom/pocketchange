@@ -6,15 +6,17 @@ const DURATION_MS = 300
 interface Props {
   value: number
   format: (n: number) => string
+  /** false while typing: show the value instantly. */
+  animate?: boolean
 }
 
 /** Counts from 0 (on mount) or the previous value up to `value`; instant under reduced motion. */
-export function CountUp({ value, format }: Props) {
-  const [shown, setShown] = useState(() => (prefersReducedMotion() ? value : 0))
+export function CountUp({ value, format, animate = true }: Props) {
+  const [shown, setShown] = useState(() => (!animate || prefersReducedMotion() ? value : 0))
   const from = useRef(shown)
 
   useEffect(() => {
-    if (prefersReducedMotion() || from.current === value) {
+    if (!animate || prefersReducedMotion() || from.current === value) {
       from.current = value
       setShown(value)
       return
@@ -32,7 +34,7 @@ export function CountUp({ value, format }: Props) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [value])
+  }, [value, animate])
 
   return <>{format(shown)}</>
 }
