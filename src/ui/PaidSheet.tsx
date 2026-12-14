@@ -32,6 +32,12 @@ function toCounts(items: ComboItem[]): Wallet {
   return { v: 1, counts }
 }
 
+function sameItems(a: ComboItem[], b: ComboItem[]): boolean {
+  const key = (xs: ComboItem[]) =>
+    Object.entries(toCounts(xs).counts).filter(([, n]) => n > 0).sort(([x], [y]) => Number(x) - Number(y)).join(';')
+  return key(a) === key(b)
+}
+
 function toItems(w: Wallet, currency: Currency): ComboItem[] {
   return currency.denominations
     .map((d) => ({ value: d.value, count: w.counts[String(d.value)] ?? 0 }))
@@ -80,7 +86,8 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
       price,
       handOver: option.handOver,
       change: changeItems,
-      override: modify,
+      // Own amount only when the change actually differs from the suggested option.
+      override: modify && !sameItems(changeItems, option.change),
       note: note.trim() === '' ? undefined : note.trim(),
     })
     setRecorded(true)

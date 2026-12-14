@@ -1,0 +1,222 @@
+.trips-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+
+.trips-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.trips-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+}
+
+.trips-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  /* ticket perforation along the top */
+  background-image: radial-gradient(circle at 8px 0, var(--bg) 6px, transparent 6.5px);
+  background-size: 24px 12px;
+  background-repeat: repeat-x;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+.trips-card:hover {
+  box-shadow: var(--glow);
+}
+
+.trips-card-active {
+  border-color: var(--stamp);
+}
+
+.trips-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+
+.trips-open:focus-visible,
+.trips-input:focus-visible,
+.trips-promo:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.trips-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+}
+
+.trips-name {
+  font-family: var(--font-head);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.trips-stamp {
+  display: inline-block;
+  padding: 2px var(--s2);
+  border: 2px solid var(--stamp);
+  border-radius: var(--r-sm);
+  color: var(--stamp);
+  font-family: var(--font-head);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+}
+
+.trips-dates,
+.trips-codes,
+.trips-count,
+.trips-muted {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.trips-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin: 0;
+}
+
+.trips-dates {
+  padding: 2px var(--s2);
+  border: 1px dashed var(--perf);
+  border-radius: var(--r-sm);
+}
+
+.trips-totals,
+.trips-pay-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trips-total-main {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.trips-total-eq {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.trips-total-sum {
+  padding-top: var(--s1);
+  border-top: 1px dashed var(--perf);
+}
+
+.trips-pay-list li {
+  display: flex;
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s2) 0;
+  border-bottom: 1px dashed var(--perf);
+}
+
+.trips-set {
+  align-self: flex-start;
+}
+
+.trips-sub {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1rem;
+}
+
+.trips-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.trips-actions .btn {
+  min-height: 44px;
+}
+
+.trips-confirm {
+  padding: var(--s3);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn);
+  border-radius: var(--r-md);
+  color: var(--warn);
+}
+
+.trips-confirm p {
+  margin: 0 0 var(--s3);
+}
+
+.trips-promo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--s3) var(--s4);
+  background: var(--surface-2);
+  border: 1px dashed var(--perf);
+  border-radius: var(--r-md);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+.trips-promo:hover {
+  box-shadow: var(--glow);
+}
+
+.trips-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.trips-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--s3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trips-card,
+  .trips-promo {
+    transition: opacity var(--t-fast) var(--ease);
+  }
+  .trips-stamp {
+    transform: none;
+  }
+}

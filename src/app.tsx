@@ -17,11 +17,12 @@ import { LowCashBar } from './ui/LowCashBar.tsx'
 import { Onboarding } from './ui/Onboarding.tsx'
 import { PaidSheet } from './ui/PaidSheet.tsx'
 import { PayScreen } from './ui/PayScreen.tsx'
-import { SettingsSheet } from './ui/SettingsSheet.tsx'
+import { SettingsScreen } from './ui/settings/SettingsScreen.tsx'
+import { TripsScreen } from './ui/trips/TripsScreen.tsx'
+import { WalletScreen } from './ui/wallet/WalletScreen.tsx'
 import { TabBar } from './ui/TabBar.tsx'
-import { WalletSheet } from './ui/WalletSheet.tsx'
 
-type SheetName = 'currency' | 'guide' | 'settings' | 'wallet' | 'onboarding' | 'paid' | null
+type SheetName = 'currency' | 'guide' | 'onboarding' | 'paid' | null
 
 const DEFAULT_CODE = 'THB'
 const known = (code: string) => ALL_CURRENCIES.some((c) => c.code === code)
@@ -40,7 +41,8 @@ function Shell() {
   // "My own" hand-over: not persisted, cleared at price 0 and on currency change.
   const [customMode, setCustomMode] = useState(false)
   const [pick, setPick] = useState<Pick>({})
-  const [onbMode, setOnbMode] = useState<'first' | 'setup'>('first')
+  // Legacy onboarding (first run only) until R8 replaces it.
+  const onbMode = 'first' as 'first' | 'setup'
   const [sheet, setSheet] = useState<SheetName>(() =>
     readJSON('onboarding', isString, '') === '' ? 'onboarding' : null,
   )
@@ -57,7 +59,6 @@ function Shell() {
 
   const wallet: Wallet | null = app.wallets[code] ?? null
   const lowThreshold = app.lowCash[code] > 0 ? app.lowCash[code] : defaultLowThreshold(currency)
-  const lowIsCustom = lowThreshold !== defaultLowThreshold(currency)
 
   const price = toMinor(input, minorUnits)
   const result = useMemo(() => solve(price, code, wallet ?? undefined), [price, code, wallet])
@@ -110,8 +111,6 @@ function Shell() {
   const close = () => setSheet(null)
 
   const saveWallet = (c: string, w: Wallet | null) => app.setWallet(c, w)
-  const pickHome = (next: string) => app.setHome(next)
-  const setLow = (minor: number | null) => app.setLowCash(code, minor ?? 0)
 
   const finishOnboarding = (c: string, w: Wallet) => {
     saveWallet(c, w)
@@ -135,7 +134,7 @@ function Shell() {
 
   const lowBar =
     wallet && isLow(wallet, currency, lowThreshold) ? (
-      <LowCashBar totalText={money(total(wallet, currency), code)} onOpen={() => setSheet('wallet')} />
+      <LowCashBar totalText={money(total(wallet, currency), code)} onOpen={() => { location.hash = '#/wallet/holding' }} />
     ) : null
 
   return (
@@ -164,26 +163,13 @@ function Shell() {
           onKey={press}
           onSwitch={onSwitch}
           onPick={onPick}
-          onOpen={setSheet}
+          onOpen={(s) => { if (s === 'settings') location.hash = '#/settings/currency'; else setSheet(s) }}
         />
       ) : (
         <>
-          <main class="main">
-            <section class="placeholder">
-              <h1>{route.name === 'trips' ? 'Trips' : route.name === 'wallet' ? 'Wallet' : 'Settings'}</h1>
-              <p class="muted">Coming in this redesign.</p>
-              {route.name === 'wallet' && (
-                <button type="button" class="btn" onClick={() => setSheet('wallet')}>
-                  Open {code} wallet
-                </button>
-              )}
-              {route.name === 'settings' && (
-                <button type="button" class="btn" onClick={() => setSheet('settings')}>
-                  Open settings
-                </button>
-              )}
-            </section>
-          </main>
+          {route.name === 'trips' && <TripsScreen tripId={route.id ?? null} />}
+          {route.name === 'wallet' && <WalletScreen segment={route.tab} />}
+          {route.name === 'settings' && <SettingsScreen section={route.section ?? null} />}
           {lowBar}
         </>
       )}
@@ -194,44 +180,6 @@ function Shell() {
         <CurrencySheet currencies={ALL_CURRENCIES} current={code} tripCodes={trip?.currencies} onPick={pickCurrency} onClose={close} />
       )}
       {sheet === 'guide' && <GuideSheet currency={currency} onClose={close} />}
-      {sheet === 'settings' && (
-        <SettingsSheet
-          currency={currency}
-          home={homeCurrency}
-          source={rate.source}
-          rate={rate.rate}
-          cache={rates.cache}
-          refreshing={rates.refreshing}
-          error={rates.error}
-          hasWallet={wallet !== null}
-          lowThreshold={lowThreshold}
-          lowIsCustom={lowIsCustom}
-          onHome={pickHome}
-          onRefresh={rates.refresh}
-          onManual={(r) => rates.setOverride(code, r)}
-          onLow={setLow}
-          onClose={close}
-        />
-      )}
-      {sheet === 'wallet' && (
-        <WalletSheet
-          currency={currency}
-          home={homeCurrency}
-          rate={rate.rate}
-          wallet={wallet}
-          today={today}
-          onSave={(w) => saveWallet(code, w)}
-          onStop={() => {
-            saveWallet(code, null)
-            close()
-          }}
-          onSetup={() => {
-            setOnbMode('setup')
-            setSheet('onboarding')
-          }}
-          onClose={close}
-        />
-      )}
       {sheet === 'onboarding' && (
         <Onboarding
           initialCode={code}
