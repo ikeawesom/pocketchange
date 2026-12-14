@@ -6,11 +6,11 @@ import { solve } from './engine/engine.ts'
 import { pressKey, toMinor } from './lib/keypad.ts'
 import { noticesFor } from './lib/notices.ts'
 import type { Wallet } from './engine/types.ts'
-import { isPositiveNumber, isString, readJSON, remove, writeJSON } from './lib/storage.ts'
+import { isString, readJSON, writeJSON } from './lib/storage.ts'
 import { useRoute } from './lib/router.ts'
 import { rateFor } from './rates/rates.ts'
-import { useRates } from './rates/useRates.ts'
-import { defaultLowThreshold, isLow, isoDay, sanitizeWallet, total } from './wallet/wallet.ts'
+import { AppStateProvider, useAppRates, useAppState } from './state/AppState.tsx'
+import { defaultLowThreshold, isLow, isoDay, total } from './wallet/wallet.ts'
 import { CurrencySheet } from './ui/CurrencySheet.tsx'
 import { GuideSheet } from './ui/GuideSheet.tsx'
 import { LowCashBar } from './ui/LowCashBar.tsx'
@@ -19,24 +19,18 @@ import { PaidSheet } from './ui/PaidSheet.tsx'
 import { PayScreen } from './ui/PayScreen.tsx'
 import { SettingsSheet } from './ui/SettingsSheet.tsx'
 import { TabBar } from './ui/TabBar.tsx'
-import { Toast } from './ui/Toast.tsx'
-import { useActiveTrip } from './ui/useActiveTrip.ts'
 import { WalletSheet } from './ui/WalletSheet.tsx'
 
 type SheetName = 'currency' | 'guide' | 'settings' | 'wallet' | 'onboarding' | 'paid' | null
 
 const DEFAULT_CODE = 'THB'
-const DEFAULT_HOME = 'SGD'
 const known = (code: string) => ALL_CURRENCIES.some((c) => c.code === code)
 const byCode = (code: string) => ALL_CURRENCIES.find((c) => c.code === code) ?? ALL_CURRENCIES[0]
 
-interface ToastState {
-  id: number
-  message: string
-  undo?: { code: string; wallet: Wallet }
-}
-
-export function App() {
+function Shell() {
+  const app = useAppState()
+  const rates = useAppRates()
+  const { home } = app
   const [code, setCode] = useState(() => {
     const saved = readJSON('currency', isString, DEFAULT_CODE)
     return known(saved) ? saved : DEFAULT_CODE
@@ -46,38 +40,23 @@ export function App() {
   // "My own" hand-over: not persisted, cleared at price 0 and on currency change.
   const [customMode, setCustomMode] = useState(false)
   const [pick, setPick] = useState<Pick>({})
-  const [home, setHome] = useState(() => {
-    const saved = readJSON('home', isString, DEFAULT_HOME)
-    return known(saved) ? saved : DEFAULT_HOME
-  })
   const [onbMode, setOnbMode] = useState<'first' | 'setup'>('first')
   const [sheet, setSheet] = useState<SheetName>(() =>
     readJSON('onboarding', isString, '') === '' ? 'onboarding' : null,
   )
-  // Wallets and low-cash thresholds load lazily per code; a null wallet = not tracking.
-  const [wallets, setWallets] = useState<Record<string, Wallet | null>>({})
-  const [lows, setLows] = useState<Record<string, number>>({})
-  const [toast, setToast] = useState<ToastState | null>(null)
-  const rates = useRates(home)
   const route = useRoute()
-  const trip = useActiveTrip(route.name)
+  const trip = useMemo(() => {
+    const t = app.trips.find((x) => x.id === app.activeTrip)
+    return t ? { name: t.name, currencies: t.currencies } : null
+  }, [app.trips, app.activeTrip])
 
   const currency = byCode(code)
   const homeCurrency = byCode(home)
   const minorUnits = currency.minorUnits
   const today = isoDay(new Date())
 
-  const wallet = useMemo<Wallet | null>(
-    () =>
-      code in wallets
-        ? wallets[code]
-        : sanitizeWallet(readJSON('wallet.' + code, (_v): _v is unknown => true, null), currency),
-    [wallets, code, currency],
-  )
-  const lowThreshold = useMemo(() => {
-    const v = code in lows ? lows[code] : readJSON('lowCash.' + code, isPositiveNumber, 0)
-    return Number.isInteger(v) && v > 0 ? v : defaultLowThreshold(currency)
-  }, [lows, code, currency])
+  const wallet: Wallet | null = app.wallets[code] ?? null
+  const lowThreshold = app.lowCash[code] > 0 ? app.lowCash[code] : defaultLowThreshold(currency)
   const lowIsCustom = lowThreshold !== defaultLowThreshold(currency)
 
   const price = toMinor(input, minorUnits)
@@ -130,22 +109,9 @@ export function App() {
 
   const close = () => setSheet(null)
 
-  const saveWallet = (c: string, w: Wallet | null) => {
-    setWallets((prev) => ({ ...prev, [c]: w }))
-    if (w) writeJSON('wallet.' + c, w)
-    else remove('wallet.' + c)
-  }
-
-  const pickHome = (next: string) => {
-    setHome(next)
-    writeJSON('home', next)
-  }
-
-  const setLow = (minor: number | null) => {
-    setLows((prev) => ({ ...prev, [code]: minor ?? 0 }))
-    if (minor === null) remove('lowCash.' + code)
-    else writeJSON('lowCash.' + code, minor)
-  }
+  const saveWallet = (c: string, w: Wallet | null) => app.setWallet(c, w)
+  const pickHome = (next: string) => app.setHome(next)
+  const setLow = (minor: number | null) => app.setLowCash(code, minor ?? 0)
 
   const finishOnboarding = (c: string, w: Wallet) => {
     saveWallet(c, w)
@@ -157,27 +123,14 @@ export function App() {
     close()
   }
 
-  const confirmPaid = (next: Wallet, drift: boolean) => {
-    if (!wallet) return
-    saveWallet(code, next)
-    // Clear the price: re-solving it against the updated wallet would show a
-    // different plan for a purchase that is already paid.
+  // Called once the payment is recorded: clear the price (re-solving it against the
+  // updated wallet would show a different plan for a purchase that is already paid).
+  const donePaid = () => {
     setInput('')
     setOptIdx(0)
     setPick({})
     setCustomMode(false)
     close()
-    setToast({
-      id: Date.now(),
-      message: drift
-        ? 'Wallet updated - check your cash, it held less than you handed over'
-        : 'Wallet updated',
-      undo: { code, wallet },
-    })
-  }
-  const undoPaid = () => {
-    if (toast?.undo) saveWallet(toast.undo.code, toast.undo.wallet)
-    setToast(null)
   }
 
   const lowBar =
@@ -235,16 +188,6 @@ export function App() {
         </>
       )}
 
-      {toast && (
-        <Toast
-          id={toast.id}
-          message={toast.message}
-          actionLabel={toast.undo ? 'Undo' : undefined}
-          onAction={toast.undo ? undoPaid : undefined}
-          onDismiss={() => setToast(null)}
-        />
-      )}
-
       <TabBar route={route} />
 
       {sheet === 'currency' && (
@@ -300,9 +243,17 @@ export function App() {
           onSkip={skipOnboarding}
         />
       )}
-      {sheet === 'paid' && wallet && option && (
-        <PaidSheet currency={currency} option={option} wallet={wallet} today={today} onConfirm={confirmPaid} onClose={close} />
+      {sheet === 'paid' && option && (
+        <PaidSheet currency={currency} option={option} price={due} wallet={wallet} today={today} onDone={donePaid} onClose={close} />
       )}
     </div>
+  )
+}
+
+export function App() {
+  return (
+    <AppStateProvider>
+      <Shell />
+    </AppStateProvider>
   )
 }

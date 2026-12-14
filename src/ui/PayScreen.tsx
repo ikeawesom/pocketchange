@@ -114,7 +114,7 @@ export function PayScreen(p: Props) {
   const handTotal = customMode ? p.pickTotal : (option?.pay ?? 0)
   const showHand = customMode ? p.pickTotal > 0 : option !== undefined
   const animKey = String(settleN)
-  const paidShown = !!p.wallet && price > 0 && !!option
+  const paidShown = price > 0 && !!option
   const fmt = (n: number) => money(n, code)
   const priceText = `${currency.symbol}${p.input === '' ? '0' : formatTyped(p.input)}`
 

@@ -1,21 +1,30 @@
-import { money } from '../lib/money.ts'
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Currency } from '../data/schema.ts'
-
 import type { ComboItem, PayOption, Wallet } from '../engine/types.ts'
-import { pay, setCount, total } from '../wallet/wallet.ts'
+import { money } from '../lib/money.ts'
+import { NOTE_MAX } from '../model/types.ts'
+import { useAppState } from '../state/AppState.tsx'
+import { itemsTotal, pay, setCount, total } from '../wallet/wallet.ts'
 import { Chip, denomFor } from './Chip.tsx'
 import { CountRows } from './Stepper.tsx'
 import { Sheet } from './Sheet.tsx'
+import './paid.css'
 
 interface Props {
   currency: Currency
   option: PayOption
-  wallet: Wallet
+  /** Price due (after cash rounding), minor units. */
+  price: number
+  /** Tracked wallet for this currency; null = not tracking. */
+  wallet: Wallet | null
   today: string
-  onConfirm: (next: Wallet, drift: boolean) => void
+  /** Called once the payment is recorded and the sheet should go (clears the price). */
+  onDone: () => void
+  /** Closed without recording. */
   onClose: () => void
 }
+
+const STAMP_MS = 650
 
 function toCounts(items: ComboItem[]): Wallet {
   const counts: Record<string, number> = {}
@@ -40,42 +49,125 @@ function Chips({ items, currency }: { items: ComboItem[]; currency: Currency }) 
   )
 }
 
-export function PaidSheet({ currency, option, wallet, today, onConfirm, onClose }: Props) {
+export function PaidSheet({ currency, option, price, wallet: liveWallet, today, onDone, onClose }: Props) {
+  const app = useAppState()
+  // Freeze the wallet as it was when the sheet opened: after Confirm the live wallet already holds
+  // the new counts, and the effect line must not re-apply the payment during the stamp.
+  const [wallet] = useState(liveWallet)
   const [modify, setModify] = useState(false)
   const [change, setChange] = useState<Wallet>(() => toCounts(option.change))
+  const [note, setNote] = useState('')
+  const [recorded, setRecorded] = useState(false)
+  const [drift, setDrift] = useState(false)
+  const [stamp, setStamp] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
 
+  const code = currency.code
   const changeItems = modify ? toItems(change, currency) : option.change
-  const result = pay(wallet, option.handOver, changeItems, today)
-  const left = total(result.wallet, currency)
+  const changeTotal = itemsTotal(changeItems)
+  const tripName = app.trips.find((t) => t.id === app.activeTrip)?.name ?? null
+  const after = wallet ? pay(wallet, option.handOver, changeItems, today) : null
+
+  const confirm = () => {
+    if (stamp) return
+    if (recorded) {
+      onDone()
+      return
+    }
+    const r = app.recordPaid({
+      currency: code,
+      price,
+      handOver: option.handOver,
+      change: changeItems,
+      override: modify,
+      note: note.trim() === '' ? undefined : note.trim(),
+    })
+    setRecorded(true)
+    if (r.drift) {
+      setDrift(true)
+      return
+    }
+    setStamp(true)
+    timer.current = window.setTimeout(onDone, STAMP_MS)
+  }
+  const close = () => (recorded ? onDone() : onClose())
 
   return (
-    <Sheet id="paid" title={`Paid ${money(option.pay, currency.code)}`} onClose={onClose}>
+    <Sheet id="paid" title={`Paid ${money(price, code)}?`} onClose={close}>
       <section>
-        <h3 class="guide-h">Handed over - {money(option.pay, currency.code)}</h3>
+        <h3 class="guide-h">
+          You handed over - <span class="paid-total">{money(option.pay, code)}</span>
+        </h3>
         <Chips items={option.handOver} currency={currency} />
       </section>
       <section>
-        <h3 class="guide-h">Change received</h3>
+        <h3 class="guide-h">
+          You got back{changeTotal > 0 && (
+            <>
+              {' - '}
+              <span class="paid-total">{money(changeTotal, code)}</span>
+            </>
+          )}
+        </h3>
         {changeItems.length === 0 ? <p>Nothing - exact</p> : <Chips items={changeItems} currency={currency} />}
       </section>
 
-      {modify ? (
-        <CountRows currency={currency} counts={change.counts} onChange={(v, c) => setChange(setCount(change, v, c))} />
-      ) : (
-        <button type="button" class="btn" onClick={() => setModify(true)}>
-          Modify change
-        </button>
+      {!recorded &&
+        (modify ? (
+          <CountRows currency={currency} counts={change.counts} onChange={(v, c) => setChange(setCount(change, v, c))} />
+        ) : (
+          <button type="button" class="btn" onClick={() => setModify(true)}>
+            Modify change
+          </button>
+        ))}
+
+      <label class="field">
+        <span class="field-label">Note (optional)</span>
+        <input
+          class="paid-note"
+          type="text"
+          maxLength={NOTE_MAX}
+          autoComplete="off"
+          value={note}
+          disabled={recorded}
+          onInput={(e) => setNote((e.currentTarget as HTMLInputElement).value.slice(0, NOTE_MAX))}
+        />
+        <span class="paid-note-count" aria-hidden="true">
+          {note.length}/{NOTE_MAX}
+        </span>
+      </label>
+
+      <p class="paid-meta" aria-live="polite">
+        <span>Trip: {tripName ?? 'No trip'}</span>
+        {wallet && after && (
+          <span>
+            {code} wallet {money(total(wallet, currency), code)} {'->'} {money(total(after.wallet, currency), code)}
+          </span>
+        )}
+      </p>
+      {drift && (
+        <p class="paid-drift" role="status">
+          Saved - check your cash, the wallet held less than you handed over.
+        </p>
       )}
 
-      <p class="muted" aria-live="polite">You will have {money(left, currency.code)} left</p>
       <div class="row">
-        <button type="button" class="btn btn-primary" onClick={() => onConfirm(result.wallet, result.drift)}>
-          Confirm
+        <button type="button" class="btn btn-primary" onClick={confirm} disabled={stamp}>
+          {recorded ? 'Done' : 'Confirm'}
         </button>
-        <button type="button" class="btn" onClick={onClose}>
-          Cancel
-        </button>
+        {!recorded && (
+          <button type="button" class="btn" onClick={onClose}>
+            Cancel
+          </button>
+        )}
       </div>
+
+      {stamp && (
+        <div class="paid-stamp-wrap" aria-hidden="true">
+          <div class="paid-stamp">PAID</div>
+        </div>
+      )}
     </Sheet>
   )
 }
