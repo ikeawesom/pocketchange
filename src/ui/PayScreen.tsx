@@ -122,7 +122,7 @@ export function PayScreen(p: Props) {
     <>
       <TopBar currency={currency} tripName={trip?.name ?? null} onOpen={p.onOpen} />
 
-      <div class="pay-top">
+      <div class="pay-top" data-tour="pay-price">
         <PriceDisplay input={p.input} currency={currency} onEdit={collapsed ? () => setKpOpen(true) : undefined} />
         <div class="rates-line">
           <RatesLine
@@ -172,7 +172,7 @@ export function PayScreen(p: Props) {
           />
         )}
 
-        <div class="ticket">
+        <div class="ticket" data-tour="pay-trays">
           <Tray
             title="Hand over"
             tone="out"

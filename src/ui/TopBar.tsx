@@ -15,6 +15,7 @@ export function TopBar({ currency, tripName, onOpen }: Props) {
       <button
         type="button"
         class="currency-btn"
+        data-tour="pay-currency"
         aria-haspopup="dialog"
         aria-label={`Currency: ${currency.name} (${currency.code}). Change`}
         onClick={() => onOpen('currency')}
@@ -24,12 +25,13 @@ export function TopBar({ currency, tripName, onOpen }: Props) {
         <ChevronDown />
       </button>
       <div class="topbar-actions">
-        <a class="trip-link" href="#/trips" aria-label={`Active trip: ${tripName ?? 'No trip'}. Open trips`}>
+        <a class="trip-link" href="#/trips" data-tour="pay-trip" aria-label={`Active trip: ${tripName ?? 'No trip'}. Open trips`}>
           <span class={`trip-stamp${tripName === null ? ' trip-stamp-none' : ''}`}>{tripName ?? 'No trip'}</span>
         </a>
         <button
           type="button"
           class="icon-btn"
+          data-tour="pay-guide"
           aria-label="Notes and coins guide"
           aria-haspopup="dialog"
           onClick={() => onOpen('guide')}

@@ -1,0 +1,217 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { ALL_CURRENCIES } from '../../data/index.ts'
+import { money } from '../../lib/money.ts'
+import { suggestName, TRIP_NAME_MAX } from '../../trips/trips.ts'
+import { useAppState } from '../../state/AppState.tsx'
+import { emptyWallet, isoDay, setCount, total } from '../../wallet/wallet.ts'
+import { CountRows } from '../Stepper.tsx'
+import './onboarding.css'
+
+interface Props {
+  /** Currency currently shown on Pay; default for the trip name and the cash step. */
+  payCode: string
+  /** Called after the finish screen's Start. */
+  onDone: () => void
+}
+
+type Step = 1 | 2 | 3 | 4
+
+const TITLES: Record<Step, string> = {
+  1: "Where's home?",
+  2: 'Going somewhere?',
+  3: 'Cash in your pocket?',
+  4: 'Ready to travel',
+}
+
+const byCode = (code: string) => ALL_CURRENCIES.find((c) => c.code === code) ?? ALL_CURRENCIES[0]
+
+/** First-run setup: 3 optional steps, then a finish card. Replaces the legacy sheet. */
+export function Onboarding({ payCode, onDone }: Props) {
+  const app = useAppState()
+  const [step, setStep] = useState<Step>(1)
+  const [tripName, setTripName] = useState(() => suggestName(payCode, new Date()))
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
+  const [tripMade, setTripMade] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [cashCode, setCashCode] = useState(payCode)
+  const [draft, setDraft] = useState(() => emptyWallet(isoDay(new Date())))
+  const [saved, setSaved] = useState<{ code: string; minor: number } | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    heading.current?.focus()
+  }, [step])
+
+  const cash = byCode(cashCode)
+  const draftTotal = total(draft, cash)
+  const go = (s: Step) => {
+    setError('')
+    setStep(s)
+  }
+
+  const makeTrip = () => {
+    if (tripMade !== null) return go(3)
+    try {
+      app.createTrip({ name: tripName, start: start || undefined, end: end || undefined })
+      setTripMade(tripName.trim())
+      go(3)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not create the trip')
+    }
+  }
+
+  const saveCash = () => {
+    app.setWallet(cashCode, { ...draft, updatedOn: isoDay(new Date()) })
+    setSaved({ code: cashCode, minor: draftTotal })
+    go(4)
+  }
+
+  const finishing = step === 4
+  return (
+    <div class="onb" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+      {!finishing && (
+        <header class="onb-head">
+          <div class="onb-bar">
+            {step > 1 ? (
+              <button type="button" class="btn btn-ghost" onClick={() => go((step - 1) as Step)}>
+                Back
+              </button>
+            ) : (
+              <span />
+            )}
+            <span class="onb-count" aria-live="polite">
+              {step} of 3
+            </span>
+            <button type="button" class="btn btn-ghost" onClick={() => go(4)}>
+              Skip
+            </button>
+          </div>
+          <div class="onb-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}>
+            {[1, 2, 3].map((n) => (
+              <span key={n} class={`onb-seg${n <= step ? ' onb-seg-on' : ''}`} />
+            ))}
+          </div>
+        </header>
+      )}
+
+      <div class="onb-body" key={step}>
+        <h1 id="onb-title" class="onb-title" tabIndex={-1} ref={heading}>
+          {TITLES[step]}
+        </h1>
+
+        {step === 1 && (
+          <>
+            <p class="muted">Prices abroad are shown in your home currency too.</p>
+            <label class="field">
+              <span class="field-label">Home currency</span>
+              <select class="select" value={app.home} onChange={(e) => app.setHome((e.currentTarget as HTMLSelectElement).value)}>
+                {ALL_CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} - {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" class="btn btn-primary" onClick={() => go(2)}>
+              Next
+            </button>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <p class="muted">A trip keeps its payments together. Optional - you can add one later in Trips.</p>
+            <label class="field">
+              <span class="field-label">Trip name</span>
+              <input
+                class="search"
+                type="text"
+                maxLength={TRIP_NAME_MAX}
+                autoComplete="off"
+                value={tripName}
+                disabled={tripMade !== null}
+                onInput={(e) => setTripName((e.currentTarget as HTMLInputElement).value)}
+              />
+            </label>
+            <div class="onb-dates">
+              <label class="field">
+                <span class="field-label">Start (optional)</span>
+                <input class="search" type="date" value={start} disabled={tripMade !== null} onInput={(e) => setStart((e.currentTarget as HTMLInputElement).value)} />
+              </label>
+              <label class="field">
+                <span class="field-label">End (optional)</span>
+                <input class="search" type="date" value={end} disabled={tripMade !== null} onInput={(e) => setEnd((e.currentTarget as HTMLInputElement).value)} />
+              </label>
+            </div>
+            {error && (
+              <p class="field-error" role="alert">
+                {error}
+              </p>
+            )}
+            <div class="row">
+              <button type="button" class="btn btn-primary" onClick={makeTrip}>
+                {tripMade !== null ? 'Next' : 'Create trip'}
+              </button>
+              <button type="button" class="btn btn-ghost" onClick={() => go(3)}>
+                Not now
+              </button>
+            </div>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <p class="muted">Tell the app which notes and coins you carry, and it will only suggest what you can hand over.</p>
+            <label class="field">
+              <span class="field-label">Currency</span>
+              <select
+                class="select"
+                value={cashCode}
+                onChange={(e) => {
+                  setCashCode((e.currentTarget as HTMLSelectElement).value)
+                  setDraft(emptyWallet(isoDay(new Date())))
+                }}
+              >
+                {ALL_CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} - {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <CountRows currency={cash} counts={draft.counts} onChange={(v, c) => setDraft(setCount(draft, v, c))} />
+            <div class="row">
+              <button type="button" class="btn btn-primary" disabled={draftTotal === 0} onClick={saveCash}>
+                Save cash{draftTotal > 0 ? ` - ${money(draftTotal, cashCode)}` : ''}
+              </button>
+              <button type="button" class="btn btn-ghost" onClick={() => go(4)}>
+                Not now
+              </button>
+            </div>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <section class="onb-stamp" aria-label="Setup summary">
+              <p class="onb-stamp-mark">Ready to travel</p>
+              <dl class="onb-sum">
+                <dt>Home</dt>
+                <dd>{app.home}</dd>
+                <dt>Trip</dt>
+                <dd>{tripMade ?? 'No trip'}</dd>
+                <dt>Cash</dt>
+                <dd>{saved && saved.minor > 0 ? money(saved.minor, saved.code) : 'Not tracking cash'}</dd>
+              </dl>
+            </section>
+            <p class="muted">Change any of this later in Trips, Wallet and Settings.</p>
+            <button type="button" class="btn btn-primary" onClick={onDone}>
+              Start
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

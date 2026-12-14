@@ -1,0 +1,133 @@
+/* Full-screen first-run setup. Above sheets, below the tour (200). */
+.onb {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) max(var(--s4), env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(var(--s4), env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--text);
+  overflow-y: auto;
+}
+
+.onb-head {
+  flex: none;
+}
+
+.onb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.onb-bar .btn {
+  min-width: 64px;
+}
+
+.onb-count {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.onb-progress {
+  display: flex;
+  gap: var(--s2);
+}
+
+.onb-seg {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  transition: background var(--t-med) var(--ease-out);
+}
+
+.onb-seg-on {
+  background: var(--accent);
+}
+
+.onb-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  padding: var(--s5) 0 var(--s5);
+  animation: fade-in var(--t-med) var(--ease-out);
+}
+
+.onb-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.625rem;
+}
+
+.onb-title:focus {
+  outline: none;
+}
+
+.onb-body .muted {
+  margin: 0;
+}
+
+.onb-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+
+.onb-stamp {
+  padding: var(--s5) var(--s4);
+  background: var(--surface);
+  border: 2px dashed var(--stamp);
+  border-radius: var(--r-lg);
+}
+
+.onb-stamp-mark {
+  display: inline-block;
+  margin: 0 0 var(--s4);
+  padding: 2px var(--s3);
+  border: 2px solid var(--stamp);
+  border-radius: var(--s1);
+  color: var(--stamp);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transform: rotate(-2deg);
+}
+
+.onb-sum {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s2) var(--s4);
+  margin: 0;
+}
+
+.onb-sum dt {
+  color: var(--muted);
+}
+
+.onb-sum dd {
+  margin: 0;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onb-stamp-mark {
+    transform: none;
+  }
+}
+
+/* Primary actions sit at the bottom, in the thumb zone (Fitts). */
+.onb-body > :last-child {
+  margin-top: auto;
+}

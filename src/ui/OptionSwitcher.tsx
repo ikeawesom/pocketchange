@@ -34,6 +34,7 @@ export function OptionSwitcher({ options, index, onChange, hasResult }: Props) {
   return (
     <div
       class="segmented"
+      data-tour="pay-options"
       role="radiogroup"
       aria-label="Payment option"
       style={{ '--n': count, '--i': index }}

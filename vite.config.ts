@@ -2,7 +2,17 @@
 import preact from '@preact/preset-vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
 import { manifest } from './pwa.manifest.ts'
+
+// `vite preview` serves the same security headers as production (vercel.json), so the CSP is
+// exercised locally before deploy.
+const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+  headers: { source: string; headers: { key: string; value: string }[] }[]
+}
+const securityHeaders = Object.fromEntries(
+  vercel.headers.find((h) => h.source === '/(.*)')!.headers.map((h) => [h.key, h.value]),
+)
 
 export default defineConfig({
   plugins: [
@@ -21,6 +31,7 @@ export default defineConfig({
       },
     }),
   ],
+  preview: { headers: securityHeaders },
   test: {
     environment: 'node',
     include: ['**/*.test.ts'],

@@ -14,7 +14,7 @@ export function GuideSheet({ currency, onClose }: Props) {
     <Sheet id="guide" title={`${currency.name} - notes & coins`} onClose={onClose}>
       {currency.noteFormatHint && <p class="guide-hint">{currency.noteFormatHint}</p>}
 
-      <ul class="guide-list">
+      <ul class="guide-list" data-tour="guide-list">
         {currency.denominations.map((d) => (
           <li key={d.value} class="guide-item">
             <Chip denom={d} big />

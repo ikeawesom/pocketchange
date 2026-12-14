@@ -80,6 +80,7 @@ export function Keypad({ minorUnits, onKey, code, collapsed = false, canDone = f
       <button
         type="button"
         class="key key-done"
+        data-tour="pay-done"
         disabled={!canDone}
         aria-label={canDone ? 'Done' : 'Done - type a price first'}
         onClick={onDone}

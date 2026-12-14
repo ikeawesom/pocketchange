@@ -24,7 +24,7 @@ export function TabBar({ route }: { route: Route }) {
     }, dir)
   }
   return (
-    <nav class="tabbar" aria-label="Main">
+    <nav class="tabbar" aria-label="Main" data-tour="tabbar">
       {TABS.map((name) => {
         const Icon = ICON[name]
         return (

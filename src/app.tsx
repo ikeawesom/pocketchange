@@ -14,15 +14,17 @@ import { defaultLowThreshold, isLow, isoDay, total } from './wallet/wallet.ts'
 import { CurrencySheet } from './ui/CurrencySheet.tsx'
 import { GuideSheet } from './ui/GuideSheet.tsx'
 import { LowCashBar } from './ui/LowCashBar.tsx'
-import { Onboarding } from './ui/Onboarding.tsx'
+import { Onboarding } from './ui/onboarding/Onboarding.tsx'
 import { PaidSheet } from './ui/PaidSheet.tsx'
 import { PayScreen } from './ui/PayScreen.tsx'
 import { SettingsScreen } from './ui/settings/SettingsScreen.tsx'
 import { TripsScreen } from './ui/trips/TripsScreen.tsx'
 import { WalletScreen } from './ui/wallet/WalletScreen.tsx'
 import { TabBar } from './ui/TabBar.tsx'
+import { TourHost } from './ui/tour/tour-host.tsx'
+import { useTourState } from './ui/tour/use-tour-state.ts'
 
-type SheetName = 'currency' | 'guide' | 'onboarding' | 'paid' | null
+type SheetName = 'currency' | 'guide' | 'paid' | null
 
 const DEFAULT_CODE = 'THB'
 const known = (code: string) => ALL_CURRENCIES.some((c) => c.code === code)
@@ -41,11 +43,10 @@ function Shell() {
   // "My own" hand-over: not persisted, cleared at price 0 and on currency change.
   const [customMode, setCustomMode] = useState(false)
   const [pick, setPick] = useState<Pick>({})
-  // Legacy onboarding (first run only) until R8 replaces it.
-  const onbMode = 'first' as 'first' | 'setup'
-  const [sheet, setSheet] = useState<SheetName>(() =>
-    readJSON('onboarding', isString, '') === '' ? 'onboarding' : null,
-  )
+  // First run: storage `onboarding` unset (schema wipe / clear all data resets it).
+  const [onboarding, setOnboarding] = useState(() => readJSON('onboarding', isString, '') === '')
+  const [sheet, setSheet] = useState<SheetName>(null)
+  const tour = useTourState()
   const route = useRoute()
   const trip = useMemo(() => {
     const t = app.trips.find((x) => x.id === app.activeTrip)
@@ -110,16 +111,11 @@ function Shell() {
 
   const close = () => setSheet(null)
 
-  const saveWallet = (c: string, w: Wallet | null) => app.setWallet(c, w)
-
-  const finishOnboarding = (c: string, w: Wallet) => {
-    saveWallet(c, w)
-    if (onbMode === 'first') writeJSON('onboarding', 'done')
-    close()
-  }
-  const skipOnboarding = () => {
-    if (onbMode === 'first') writeJSON('onboarding', 'skipped')
-    close()
+  const finishOnboarding = () => {
+    writeJSON('onboarding', 'done')
+    setOnboarding(false)
+    location.hash = '#/pay'
+    tour.startMain()
   }
 
   // Called once the payment is recorded: clear the price (re-solving it against the
@@ -141,7 +137,7 @@ function Shell() {
     <div class="app">
       {route.name === 'pay' ? (
         <PayScreen
-          active={sheet === null}
+          active={sheet === null && !onboarding}
           currency={currency}
           home={homeCurrency}
           input={input}
@@ -180,17 +176,8 @@ function Shell() {
         <CurrencySheet currencies={ALL_CURRENCIES} current={code} tripCodes={trip?.currencies} onPick={pickCurrency} onClose={close} />
       )}
       {sheet === 'guide' && <GuideSheet currency={currency} onClose={close} />}
-      {sheet === 'onboarding' && (
-        <Onboarding
-          initialCode={code}
-          startStep={onbMode === 'setup' ? 2 : 1}
-          home={home}
-          rateOf={(c) => rateFor(c, home, rates.cache, rates.overrides).rate}
-          today={today}
-          onDone={finishOnboarding}
-          onSkip={skipOnboarding}
-        />
-      )}
+      {onboarding && <Onboarding payCode={code} onDone={finishOnboarding} />}
+      <TourHost tour={tour} route={route} sheet={sheet} onboarding={onboarding} />
       {sheet === 'paid' && option && (
         <PaidSheet currency={currency} option={option} price={due} wallet={wallet} today={today} onDone={donePaid} onClose={close} />
       )}
