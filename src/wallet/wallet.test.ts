@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL_CURRENCIES } from '../data/index.ts'
 import type { Wallet } from '../engine/types.ts'
 import {
+  addToWallet,
   defaultLowThreshold,
   emptyWallet,
   isLow,
@@ -161,5 +162,29 @@ describe('isoDay', () => {
   it('formats local date', () => {
     expect(isoDay(new Date(2026, 0, 5))).toBe('2026-01-05')
     expect(isoDay(new Date(2026, 11, 14))).toBe('2026-12-14')
+  })
+})
+
+describe('addToWallet', () => {
+  const base: Wallet = { v: 1, counts: { '100': 2, '50': 1 }, updatedOn: '2026-01-01' }
+  it('sums counts per denomination and stamps today', () => {
+    const r = addToWallet(base, { v: 1, counts: { '100': 3 }, updatedOn: '2026-02-02' }, '2026-03-03')
+    expect(r.counts).toEqual({ '100': 5, '50': 1 })
+    expect(r.updatedOn).toBe('2026-03-03')
+  })
+  it('empty extra keeps counts, still stamps', () => {
+    const r = addToWallet(base, emptyWallet('2026-02-02'), '2026-03-03')
+    expect(r.counts).toEqual(base.counts)
+    expect(r.updatedOn).toBe('2026-03-03')
+  })
+  it('adds a new denomination key', () => {
+    const r = addToWallet(base, { v: 1, counts: { '20': 4 } }, '2026-03-03')
+    expect(r.counts).toEqual({ '100': 2, '50': 1, '20': 4 })
+  })
+  it('does not mutate inputs', () => {
+    const extra: Wallet = { v: 1, counts: { '100': 1 }, updatedOn: '2026-02-02' }
+    addToWallet(base, extra, '2026-03-03')
+    expect(base).toEqual({ v: 1, counts: { '100': 2, '50': 1 }, updatedOn: '2026-01-01' })
+    expect(extra.counts).toEqual({ '100': 1 })
   })
 })

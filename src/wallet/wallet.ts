@@ -42,6 +42,24 @@ export function setCount(w: Wallet, value: number, count: number): Wallet {
   return { ...w, counts }
 }
 
+/** Sum two wallets per denomination into a new wallet stamped `today`; inputs are not mutated. */
+export function addToWallet(base: Wallet, extra: Wallet, today: string): Wallet {
+  const counts: Record<string, number> = { ...base.counts }
+  for (const [k, n] of Object.entries(extra.counts)) {
+    const sum = (counts[k] ?? 0) + n
+    if (sum > 0) counts[k] = Math.min(MAX_COUNT, sum)
+  }
+  return { ...base, counts, updatedOn: today }
+}
+
+/** Parse an optional "home amount exchanged" field: a positive number or null. */
+export function parseExchanged(input: string): number | null {
+  const t = input.trim()
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return null
+  const n = Number(t)
+  return n > 0 && Number.isFinite(n) ? n : null
+}
+
 /** Total in minor units. */
 export function total(w: Wallet | null, currency: Currency): number {
   return walletTotal(w, currency.denominations)

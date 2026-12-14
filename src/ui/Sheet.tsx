@@ -7,6 +7,10 @@ interface Props {
   title: string
   onClose: () => void
   full?: boolean
+  /** Actions pinned below the scrolling body, always visible however long the content is. */
+  footer?: ComponentChildren
+  /** `data-tour` anchor on the whole sheet panel, for tours that spotlight the sheet. */
+  tourId?: string
   children?: ComponentChildren
 }
 
@@ -14,7 +18,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /** Bottom sheet: modal dialog, Esc closes, Tab trapped, focus returns to the opener. */
-export function Sheet({ id, title, onClose, full, children }: Props) {
+export function Sheet({ id, title, onClose, full, footer, tourId, children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -64,6 +68,7 @@ export function Sheet({ id, title, onClose, full, children }: Props) {
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         tabIndex={-1}
+        data-tour={tourId}
         ref={ref}
         onKeyDown={onKeyDown}
         onClick={(e) => e.stopPropagation()}
@@ -77,6 +82,7 @@ export function Sheet({ id, title, onClose, full, children }: Props) {
           </button>
         </div>
         <div class="sheet-body">{children}</div>
+        {footer && <div class="sheet-foot">{footer}</div>}
       </div>
     </div>
   )

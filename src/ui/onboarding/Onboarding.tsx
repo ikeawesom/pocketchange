@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../../data/index.ts'
 import { money } from '../../lib/money.ts'
 import { suggestName, TRIP_NAME_MAX } from '../../trips/trips.ts'
-import { useAppState } from '../../state/AppState.tsx'
-import { emptyWallet, isoDay, setCount, total } from '../../wallet/wallet.ts'
+import { rateFor } from '../../rates/rates.ts'
+import { useAppRates, useAppState } from '../../state/AppState.tsx'
+import { emptyWallet, isoDay, parseExchanged, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
 import { CountRows } from '../Stepper.tsx'
 import './onboarding.css'
 
@@ -28,6 +29,7 @@ const byCode = (code: string) => ALL_CURRENCIES.find((c) => c.code === code) ?? 
 /** First-run setup: 3 optional steps, then a finish card. Replaces the legacy sheet. */
 export function Onboarding({ payCode, onDone }: Props) {
   const app = useAppState()
+  const { cache, overrides } = useAppRates()
   const [step, setStep] = useState<Step>(1)
   const [tripName, setTripName] = useState(() => suggestName(payCode, new Date()))
   const [start, setStart] = useState('')
@@ -36,6 +38,7 @@ export function Onboarding({ payCode, onDone }: Props) {
   const [error, setError] = useState('')
   const [cashCode, setCashCode] = useState(payCode)
   const [draft, setDraft] = useState(() => emptyWallet(isoDay(new Date())))
+  const [amount, setAmount] = useState('')
   const [saved, setSaved] = useState<{ code: string; minor: number } | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -45,6 +48,8 @@ export function Onboarding({ payCode, onDone }: Props) {
 
   const cash = byCode(cashCode)
   const draftTotal = total(draft, cash)
+  const rate = rateFor(cashCode, app.home, cache, overrides).rate
+  const canExchange = cashCode !== app.home && Number.isFinite(rate)
   const go = (s: Step) => {
     setError('')
     setStep(s)
@@ -95,7 +100,7 @@ export function Onboarding({ payCode, onDone }: Props) {
         </header>
       )}
 
-      <div class="onb-body" key={step}>
+      <div class={step === 3 ? 'onb-body onb-body-pinned' : 'onb-body'} key={step}>
         <h1 id="onb-title" class="onb-title" tabIndex={-1} ref={heading}>
           {TITLES[step]}
         </h1>
@@ -162,26 +167,48 @@ export function Onboarding({ payCode, onDone }: Props) {
 
         {step === 3 && (
           <>
-            <p class="muted">Tell the app which notes and coins you carry, and it will only suggest what you can hand over.</p>
-            <label class="field">
-              <span class="field-label">Currency</span>
-              <select
-                class="select"
-                value={cashCode}
-                onChange={(e) => {
-                  setCashCode((e.currentTarget as HTMLSelectElement).value)
-                  setDraft(emptyWallet(isoDay(new Date())))
-                }}
-              >
-                {ALL_CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code} - {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <CountRows currency={cash} counts={draft.counts} onChange={(v, c) => setDraft(setCount(draft, v, c))} />
-            <div class="row">
+            <div class="onb-scroll">
+              <p class="muted">Tell the app which notes and coins you carry, and it will only suggest what you can hand over.</p>
+              <label class="field">
+                <span class="field-label">Currency</span>
+                <select
+                  class="select"
+                  value={cashCode}
+                  onChange={(e) => {
+                    setCashCode((e.currentTarget as HTMLSelectElement).value)
+                    setDraft(emptyWallet(isoDay(new Date())))
+                    setAmount('')
+                  }}
+                >
+                  {ALL_CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} - {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {canExchange && (
+                <label class="field">
+                  <span class="field-label">{app.home} you exchanged (optional)</span>
+                  <input
+                    class="search"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="e.g. 300"
+                    value={amount}
+                    onInput={(e) => {
+                      const v = (e.currentTarget as HTMLInputElement).value
+                      setAmount(v)
+                      const n = parseExchanged(v)
+                      if (n !== null) setDraft(proposeOpening(n, rate, cash, isoDay(new Date())))
+                    }}
+                  />
+                </label>
+              )}
+              <CountRows currency={cash} counts={draft.counts} onChange={(v, c) => setDraft(setCount(draft, v, c))} />
+            </div>
+            <div class="row onb-foot">
               <button type="button" class="btn btn-primary" disabled={draftTotal === 0} onClick={saveCash}>
                 Save cash{draftTotal > 0 ? ` - ${money(draftTotal, cashCode)}` : ''}
               </button>

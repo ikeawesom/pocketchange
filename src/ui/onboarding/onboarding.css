@@ -131,3 +131,22 @@
 .onb-body > :last-child {
   margin-top: auto;
 }
+
+/* Step 3: only the notes list scrolls; the actions stay pinned at the bottom. */
+.onb-body-pinned {
+  min-height: 0;
+  padding-bottom: var(--s3);
+}
+
+.onb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.onb-foot {
+  flex: none;
+}

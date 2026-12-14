@@ -13,6 +13,7 @@ import { Chip } from '../Chip.tsx'
 import { ChevronDown } from '../Icons.tsx'
 import { Sheet } from '../Sheet.tsx'
 import { EditWalletSheet } from './EditWalletSheet.tsx'
+import { TopUpSheet } from './TopUpSheet.tsx'
 import { PaymentList } from './PaymentList.tsx'
 import { sortWalletCodes } from './walletView.ts'
 import './wallet.css'
@@ -66,6 +67,7 @@ function Holding() {
   const { home, wallets, setWallet, lowCash, setLowCash } = useAppState()
   const { cache, overrides } = useAppRates()
   const [editing, setEditing] = useState<string | null>(null)
+  const [topping, setTopping] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [tipGone, setTipGone] = useState(() => readJSON(TIP, isBool, false))
   const payCode = readJSON('currency', isString, '')
@@ -73,6 +75,7 @@ function Holding() {
   const codes = sortWalletCodes(wallets, payCode).filter((c) => byCode(c))
   const today = isoDay(new Date())
 
+  const topCur = topping ? byCode(topping) : undefined
   const editCur = editing ? byCode(editing) : undefined
   const rateOf = (code: string) => rateFor(code, home, cache, overrides).rate
 
@@ -90,6 +93,15 @@ function Holding() {
             <span class="wl-code">{cur.code}</span>
             <span class="wl-name">{cur.name}</span>
           </div>
+          <div class="wl-card-actions">
+          <button
+            type="button"
+            class="btn"
+            aria-label={`Top up ${cur.code} wallet`}
+            onClick={() => setTopping(cur.code)}
+          >
+            Top up
+          </button>
           <button
             type="button"
             class="btn"
@@ -98,6 +110,7 @@ function Holding() {
           >
             Edit
           </button>
+          </div>
         </div>
         <div class="wl-total">
           <strong>{money(sum, cur.code)}</strong>
@@ -179,6 +192,21 @@ function Holding() {
             ))}
           </ul>
         </Sheet>
+      )}
+
+      {topCur && wallets[topCur.code] && (
+        <TopUpSheet
+          currency={topCur}
+          home={homeCur}
+          rate={rateOf(topCur.code)}
+          wallet={wallets[topCur.code]}
+          today={today}
+          onSave={(w) => {
+            setWallet(topCur.code, w)
+            setTopping(null)
+          }}
+          onClose={() => setTopping(null)}
+        />
       )}
 
       {editCur && (

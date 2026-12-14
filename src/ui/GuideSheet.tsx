@@ -11,10 +11,10 @@ interface Props {
 export function GuideSheet({ currency, onClose }: Props) {
   const r = currency.cashRounding
   return (
-    <Sheet id="guide" title={`${currency.name} - notes & coins`} onClose={onClose}>
+    <Sheet id="guide" title={`${currency.name} - notes & coins`} onClose={onClose} tourId="guide-sheet">
       {currency.noteFormatHint && <p class="guide-hint">{currency.noteFormatHint}</p>}
 
-      <ul class="guide-list" data-tour="guide-list">
+      <ul class="guide-list">
         {currency.denominations.map((d) => (
           <li key={d.value} class="guide-item">
             <Chip denom={d} big />

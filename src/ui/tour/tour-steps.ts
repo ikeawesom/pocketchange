@@ -104,8 +104,8 @@ export const MINI_TOURS: Record<string, TourStep[]> = {
   ],
   guide: [
     {
-      id: 'guide-list',
-      target: 'guide-list',
+      id: 'guide-sheet',
+      target: 'guide-sheet',
       title: 'Know your notes',
       body: 'Each note and coin is shown in its real colour, with tips on telling similar ones apart.',
     },

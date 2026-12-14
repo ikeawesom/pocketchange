@@ -3,7 +3,7 @@ import type { Currency } from '../../data/schema.ts'
 import type { Wallet } from '../../engine/types.ts'
 import { money } from '../../lib/money.ts'
 import { toHome } from '../../rates/rates.ts'
-import { pieceCounts, parseMajor, setCount, total } from '../../wallet/wallet.ts'
+import { parseExchanged, pieceCounts, parseMajor, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
 import { Sheet } from '../Sheet.tsx'
 import { CountRows } from '../Stepper.tsx'
 import { minorToMajor } from './walletView.ts'
@@ -34,6 +34,7 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
   const base: Wallet = wallet ?? { v: 1, counts: {}, updatedOn: today }
   const [draft, setDraft] = useState<Wallet>(base)
   const [low, setLow] = useState(minorToMajor(lowCash, currency.minorUnits))
+  const [amount, setAmount] = useState('')
   const [confirming, setConfirming] = useState(false)
 
   const trimmed = low.trim()
@@ -45,34 +46,10 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
   const { notes, coins } = pieceCounts(draft, currency)
   const conv = Number.isFinite(rate) ? toHome(sum, currency.minorUnits, rate, home.minorUnits) : null
 
-  return (
-    <Sheet id="wallet-edit" title={`${currency.code} wallet`} onClose={onClose}>
-      <div class="wallet-total">
-        <strong class="wallet-sum">{money(sum, currency.code)}</strong>
-        {conv !== null && currency.code !== home.code && <span class="muted">≈ {money(conv, home.code)}</span>}
-      </div>
-      <div class="badges">
-        <span class="badge">{notes} {notes === 1 ? 'note' : 'notes'}</span>
-        <span class="badge">{coins} {coins === 1 ? 'coin' : 'coins'}</span>
-      </div>
+  const canExchange = !wallet && currency.code !== home.code && Number.isFinite(rate)
 
-      <CountRows currency={currency} counts={draft.counts} onChange={(v, c) => setDraft(setCount(draft, v, c))} />
-
-      <div class="field">
-        <label class="field-label" for="wl-low">Low-cash warning below</label>
-        <input
-          id="wl-low"
-          class="search"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder={`${minorToMajor(defaultLow, currency.minorUnits)} (largest note)`}
-          value={low}
-          onInput={(e) => setLow((e.currentTarget as HTMLInputElement).value)}
-        />
-        {lowBad && <p class="field-error">Enter an amount in {currency.code}, up to {currency.minorUnits} decimals.</p>}
-      </div>
-
+  const footer = (
+    <>
       <div class="row">
         <button
           type="button"
@@ -86,7 +63,6 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
           Cancel
         </button>
       </div>
-
       {wallet &&
         (confirming ? (
           <div class="confirm">
@@ -105,6 +81,56 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
             Stop tracking {currency.code}
           </button>
         ))}
+    </>
+  )
+
+  return (
+    <Sheet id="wallet-edit" title={`${currency.code} wallet`} onClose={onClose} footer={footer}>
+      <div class="wallet-total">
+        <strong class="wallet-sum">{money(sum, currency.code)}</strong>
+        {conv !== null && currency.code !== home.code && <span class="muted">≈ {money(conv, home.code)}</span>}
+      </div>
+      <div class="badges">
+        <span class="badge">{notes} {notes === 1 ? 'note' : 'notes'}</span>
+        <span class="badge">{coins} {coins === 1 ? 'coin' : 'coins'}</span>
+      </div>
+
+      {canExchange && (
+        <label class="field">
+          <span class="field-label">{home.code} you exchanged (optional)</span>
+          <input
+            class="search"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="e.g. 300"
+            value={amount}
+            onInput={(e) => {
+              const v = (e.currentTarget as HTMLInputElement).value
+              setAmount(v)
+              const n = parseExchanged(v)
+              if (n !== null) setDraft(proposeOpening(n, rate, currency, today))
+            }}
+          />
+        </label>
+      )}
+
+      <CountRows currency={currency} counts={draft.counts} onChange={(v, c) => setDraft(setCount(draft, v, c))} />
+
+      <div class="field">
+        <label class="field-label" for="wl-low">Low-cash warning below</label>
+        <input
+          id="wl-low"
+          class="search"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder={`${minorToMajor(defaultLow, currency.minorUnits)} (largest note)`}
+          value={low}
+          onInput={(e) => setLow((e.currentTarget as HTMLInputElement).value)}
+        />
+        {lowBad && <p class="field-error">Enter an amount in {currency.code}, up to {currency.minorUnits} decimals.</p>}
+      </div>
     </Sheet>
   )
 }

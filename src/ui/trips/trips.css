@@ -1,4 +1,8 @@
 .trips-screen {
+  /* Fill the shell so the tab bar stays at the bottom when content is short. */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--s3);

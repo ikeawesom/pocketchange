@@ -5,6 +5,7 @@ import { ALL_CURRENCIES } from '../data/index.ts'
 import type { Wallet } from '../engine/types.ts'
 import { sanitizeHistory, undoPayment } from '../history/history.ts'
 import { clearAllData, parseBackup, writeAllData } from '../lib/backup.ts'
+import { newId } from '../lib/id.ts'
 import { ensureSchema } from '../lib/schema.ts'
 import { isPositiveNumber, isString, readJSON, remove, writeJSON } from '../lib/storage.ts'
 import { applyTheme, readTheme, saveTheme } from '../lib/theme.ts'
@@ -139,7 +140,7 @@ function Inner({ children, reload }: { children: ComponentChildren; reload: () =
       activeTrip: data.activeTrip,
       setActiveTrip,
       createTrip(input) {
-        const id = crypto.randomUUID()
+        const id = newId()
         const trips = makeTrip(ref.current.trips, input, Date.now(), id)
         persistTrips(trips)
         writeJSON('activeTrip', id)
@@ -165,7 +166,7 @@ function Inner({ children, reload }: { children: ComponentChildren; reload: () =
       history: data.history,
       recordPaid(input: PaidInput) {
         const cur = ref.current
-        const id = crypto.randomUUID()
+        const id = newId()
         const now = Date.now()
         const r = rateFor(input.currency, cur.home, rates.cache, rates.overrides)
         const rate: PaymentRate | null =

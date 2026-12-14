@@ -1,5 +1,9 @@
 /* Wallet tab (R5). Scoped under .wl-* ; tokens only. */
 .wl-screen {
+  /* Fill the shell so the tab bar stays at the bottom when content is short. */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -208,4 +212,9 @@
   .wl-pay-out {
     transform: none;
   }
+}
+
+.wl-card-actions {
+  display: flex;
+  gap: var(--s2);
 }

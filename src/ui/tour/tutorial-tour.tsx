@@ -64,10 +64,15 @@ export function TutorialTour({ steps, onFinish }: { steps: TourStep[]; onFinish:
     // Capture: scrolling happens in an inner container, which does not bubble.
     window.addEventListener('scroll', measure, { passive: true, capture: true })
     window.addEventListener('resize', measure)
+    // A target inside a sheet is measured mid slide-in; re-measure once motion settles.
+    document.addEventListener('animationend', measure, true)
+    document.addEventListener('transitionend', measure, true)
     return () => {
       ro.disconnect()
       window.removeEventListener('scroll', measure, true)
       window.removeEventListener('resize', measure)
+      document.removeEventListener('animationend', measure, true)
+      document.removeEventListener('transitionend', measure, true)
     }
   }, [index, target])
 

@@ -534,6 +534,7 @@ button.price-btn:hover {
 
 .keypad-inner {
   min-height: 0;
+  margin: 0 -4px;
   overflow: hidden;
 }
 
@@ -595,7 +596,9 @@ button.price-btn:hover {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--s2);
-  padding-top: var(--s2);
+  /* Inset by the glow spread (4px) inside .keypad-inner (widened by 4px each side) so its
+     overflow clip never cuts a key's glow. Bottom padding spaces Done from the tab bar. */
+  padding: var(--s2) 4px var(--s3);
 }
 
 .key {
@@ -811,6 +814,16 @@ button.price-btn:hover {
 .guide-h {
   margin: 0 0 var(--s2);
   font-size: 0.9375rem;
+}
+
+.sheet-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-top: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .sheet-body p {
@@ -1139,6 +1152,8 @@ button.price-btn:hover {
 /* Tab bar */
 .tabbar {
   flex: none;
+  /* Own transition layer: route changes animate the content only, never the tab bar. */
+  view-transition-name: tabbar;
   display: flex;
   margin: 0 calc(-1 * var(--s4));
   padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom));
@@ -1196,6 +1211,12 @@ button.price-btn:hover {
 }
 
 /* Route transitions (View Transitions API; direction set on <html data-dir>) */
+::view-transition-group(tabbar),
+::view-transition-old(tabbar),
+::view-transition-new(tabbar) {
+  animation: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--t-med);
