@@ -1,6 +1,7 @@
 import { money } from './lib/money.ts'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from './data/index.ts'
+import { clampPick, customOption, pickTotal, type Pick } from './engine/custom.ts'
 import { solve } from './engine/engine.ts'
 import { pressKey, toMinor } from './lib/keypad.ts'
 import { noticesFor } from './lib/notices.ts'
@@ -12,18 +13,14 @@ import { useRates } from './rates/useRates.ts'
 import { defaultLowThreshold, isLow, isoDay, sanitizeWallet, total } from './wallet/wallet.ts'
 import { CurrencySheet } from './ui/CurrencySheet.tsx'
 import { GuideSheet } from './ui/GuideSheet.tsx'
-import { Keypad } from './ui/Keypad.tsx'
 import { LowCashBar } from './ui/LowCashBar.tsx'
 import { Onboarding } from './ui/Onboarding.tsx'
-import { OptionSwitcher } from './ui/OptionSwitcher.tsx'
 import { PaidSheet } from './ui/PaidSheet.tsx'
-import { PriceDisplay } from './ui/PriceDisplay.tsx'
-import { RatesLine } from './ui/RatesLine.tsx'
+import { PayScreen } from './ui/PayScreen.tsx'
 import { SettingsSheet } from './ui/SettingsSheet.tsx'
 import { TabBar } from './ui/TabBar.tsx'
 import { Toast } from './ui/Toast.tsx'
-import { TopBar } from './ui/TopBar.tsx'
-import { Tray } from './ui/Tray.tsx'
+import { useActiveTrip } from './ui/useActiveTrip.ts'
 import { WalletSheet } from './ui/WalletSheet.tsx'
 
 type SheetName = 'currency' | 'guide' | 'settings' | 'wallet' | 'onboarding' | 'paid' | null
@@ -46,6 +43,9 @@ export function App() {
   })
   const [input, setInput] = useState('')
   const [optIdx, setOptIdx] = useState(0)
+  // "My own" hand-over: not persisted, cleared at price 0 and on currency change.
+  const [customMode, setCustomMode] = useState(false)
+  const [pick, setPick] = useState<Pick>({})
   const [home, setHome] = useState(() => {
     const saved = readJSON('home', isString, DEFAULT_HOME)
     return known(saved) ? saved : DEFAULT_HOME
@@ -60,6 +60,7 @@ export function App() {
   const [toast, setToast] = useState<ToastState | null>(null)
   const rates = useRates(home)
   const route = useRoute()
+  const trip = useActiveTrip(route.name)
 
   const currency = byCode(code)
   const homeCurrency = byCode(home)
@@ -83,7 +84,32 @@ export function App() {
   const result = useMemo(() => solve(price, code, wallet ?? undefined), [price, code, wallet])
   const rate = rateFor(code, home, rates.cache, rates.overrides)
   const notices = noticesFor(result, currency)
-  const option = result.options[Math.min(optIdx, result.options.length - 1)]
+  const hasOptions = result.options.length > 0
+  const myOwn = customMode && hasOptions
+  const due = result.roundedTo ?? price
+  const pickEff = useMemo(() => clampPick(pick, wallet), [pick, wallet])
+  const custom = useMemo(
+    () => (myOwn && price > 0 ? customOption(due, pickEff, currency.denominations) : null),
+    [myOwn, price, due, pickEff, currency],
+  )
+  const option = myOwn ? (custom ?? undefined) : result.options[Math.min(optIdx, result.options.length - 1)]
+  const switchIndex = myOwn ? result.options.length : Math.min(optIdx, Math.max(0, result.options.length - 1))
+
+  useEffect(() => {
+    if (price === 0) {
+      setPick({})
+      setCustomMode(false)
+    }
+  }, [price])
+
+  const onSwitch = (i: number) => {
+    if (i >= result.options.length) setCustomMode(true)
+    else {
+      setCustomMode(false)
+      setOptIdx(i)
+    }
+  }
+  const onPick = (value: number, count: number) => setPick({ ...pickEff, [String(value)]: count })
 
   const press = (key: string) => {
     setInput((prev) => pressKey(prev, key, minorUnits))
@@ -97,28 +123,10 @@ export function App() {
     }
     setInput('')
     setOptIdx(0)
+    setPick({})
+    setCustomMode(false)
     setSheet(null)
   }
-
-  // Physical keyboard: digits, ".", Backspace, Escape (clear). Off while a sheet is open.
-  useEffect(() => {
-    if (sheet !== null || route.name !== 'pay') return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      const t = e.target as HTMLElement | null
-      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
-      let key: string | null = null
-      if (/^[0-9]$/.test(e.key) || e.key === '.') key = e.key
-      else if (e.key === 'Backspace') key = 'back'
-      else if (e.key === 'Escape') key = 'clear'
-      if (key === null) return
-      e.preventDefault()
-      setInput((prev) => pressKey(prev, key, minorUnits))
-      setOptIdx(0)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [sheet, route.name, minorUnits])
 
   const close = () => setSheet(null)
 
@@ -156,6 +164,8 @@ export function App() {
     // different plan for a purchase that is already paid.
     setInput('')
     setOptIdx(0)
+    setPick({})
+    setCustomMode(false)
     close()
     setToast({
       id: Date.now(),
@@ -170,81 +180,61 @@ export function App() {
     setToast(null)
   }
 
+  const lowBar =
+    wallet && isLow(wallet, currency, lowThreshold) ? (
+      <LowCashBar totalText={money(total(wallet, currency), code)} onOpen={() => setSheet('wallet')} />
+    ) : null
+
   return (
     <div class="app">
-      <TopBar currency={currency} onOpen={setSheet} />
       {route.name === 'pay' ? (
-        <>
-      <div class="rates-line">
-        <RatesLine
+        <PayScreen
+          active={sheet === null}
           currency={currency}
           home={homeCurrency}
+          input={input}
           price={price}
+          result={result}
+          option={option}
+          index={switchIndex}
+          customMode={myOwn}
+          pick={pickEff}
+          pickTotal={pickTotal(pickEff, currency.denominations)}
+          due={due}
+          notices={notices}
+          wallet={wallet}
           rate={rate.rate}
-          source={rate.source}
+          rateSource={rate.source}
           cache={rates.cache}
-          onOpen={() => setSheet('settings')}
+          trip={trip}
+          lowBar={lowBar}
+          onKey={press}
+          onSwitch={onSwitch}
+          onPick={onPick}
+          onOpen={setSheet}
         />
-      </div>
-
-      <main class="main">
-        <PriceDisplay input={input} currency={currency} />
-
-        <div class="notices" role="status" aria-live="polite">
-          {notices.map((n) => (
-            <p key={n.text} class={`notice notice-${n.kind}`}>
-              {n.text}
-            </p>
-          ))}
-        </div>
-
-        <OptionSwitcher options={result.options} index={optIdx} onChange={setOptIdx} />
-
-        <Tray
-          title="Hand over"
-          total={option ? money(option.pay, code) : ''}
-          items={option?.handOver ?? []}
-          currency={currency}
-          empty="Type a price"
-          badge={<span class="tray-badge">{wallet ? 'Using your wallet' : 'Not tracking cash'}</span>}
-        />
-        <div class="perforation" aria-hidden="true" />
-        <Tray
-          title="You get back"
-          total={option && price > 0 ? (option.overpay === 0 ? 'No change' : money(option.overpay, code)) : ''}
-          items={option?.change ?? []}
-          currency={currency}
-          empty={option && price > 0 ? 'Exact amount - nothing comes back' : '-'}
-        />
-        {wallet && price > 0 && option && (
-          <button type="button" class="btn btn-primary btn-block" onClick={() => setSheet('paid')}>
-            Paid {money(option.pay, code)}
-          </button>
-        )}
-      </main>
-        </>
       ) : (
-        <main class="main">
-          <section class="placeholder">
-            <h1>{route.name === 'trips' ? 'Trips' : route.name === 'wallet' ? 'Wallet' : 'Settings'}</h1>
-            <p class="muted">Coming in this redesign.</p>
-            {route.name === 'wallet' && (
-              <button type="button" class="btn" onClick={() => setSheet('wallet')}>
-                Open {code} wallet
-              </button>
-            )}
-            {route.name === 'settings' && (
-              <button type="button" class="btn" onClick={() => setSheet('settings')}>
-                Open settings
-              </button>
-            )}
-          </section>
-        </main>
+        <>
+          <main class="main">
+            <section class="placeholder">
+              <h1>{route.name === 'trips' ? 'Trips' : route.name === 'wallet' ? 'Wallet' : 'Settings'}</h1>
+              <p class="muted">Coming in this redesign.</p>
+              {route.name === 'wallet' && (
+                <button type="button" class="btn" onClick={() => setSheet('wallet')}>
+                  Open {code} wallet
+                </button>
+              )}
+              {route.name === 'settings' && (
+                <button type="button" class="btn" onClick={() => setSheet('settings')}>
+                  Open settings
+                </button>
+              )}
+            </section>
+          </main>
+          {lowBar}
+        </>
       )}
 
-      {wallet && isLow(wallet, currency, lowThreshold) && (
-        <LowCashBar totalText={money(total(wallet, currency), code)} onOpen={() => setSheet('wallet')} />
-      )}
       {toast && (
         <Toast
           id={toast.id}
@@ -255,11 +245,10 @@ export function App() {
         />
       )}
 
-      {route.name === 'pay' && <Keypad minorUnits={minorUnits} onKey={press} />}
       <TabBar route={route} />
 
       {sheet === 'currency' && (
-        <CurrencySheet currencies={ALL_CURRENCIES} current={code} onPick={pickCurrency} onClose={close} />
+        <CurrencySheet currencies={ALL_CURRENCIES} current={code} tripCodes={trip?.currencies} onPick={pickCurrency} onClose={close} />
       )}
       {sheet === 'guide' && <GuideSheet currency={currency} onClose={close} />}
       {sheet === 'settings' && (

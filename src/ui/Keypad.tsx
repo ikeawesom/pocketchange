@@ -4,6 +4,13 @@ import { Backspace } from './Icons.tsx'
 interface Props {
   minorUnits: number
   onKey: (key: string) => void
+  /** Collapsed to a slim "Edit amount" bar (price > 0 with a result showing). */
+  collapsed?: boolean
+  /** A result is showing, so the keypad may be collapsed (shows the handle). */
+  canCollapse?: boolean
+  priceText?: string
+  onExpand?: () => void
+  onCollapse?: () => void
 }
 
 const ROWS = [
@@ -15,7 +22,7 @@ const ROWS = [
 
 const LONG_PRESS_MS = 500
 
-export function Keypad({ minorUnits, onKey }: Props) {
+export function Keypad({ minorUnits, onKey, collapsed = false, canCollapse = false, priceText = '', onExpand, onCollapse }: Props) {
   const timer = useRef<number | undefined>(undefined)
   const longPressed = useRef(false)
 
@@ -30,6 +37,20 @@ export function Keypad({ minorUnits, onKey }: Props) {
   const cancelBack = () => window.clearTimeout(timer.current)
 
   return (
+    <div class="keypad-area">
+      {collapsed && (
+        <button type="button" class="keypad-bar" aria-expanded="false" onClick={onExpand}>
+          <span>Edit amount</span>
+          <strong>{priceText}</strong>
+        </button>
+      )}
+      <div class="keypad-wrap" data-collapsed={collapsed ? 'true' : 'false'} aria-hidden={collapsed ? 'true' : undefined}>
+        <div class="keypad-inner">
+          {canCollapse && !collapsed && (
+            <button type="button" class="keypad-handle" aria-expanded="true" aria-label="Hide keypad" onClick={onCollapse}>
+              <span aria-hidden="true" />
+            </button>
+          )}
     <div class="keypad" role="group" aria-label="Price keypad">
       {ROWS.flat().map((k) => {
         if (k === 'back') {
@@ -67,6 +88,9 @@ export function Keypad({ minorUnits, onKey }: Props) {
           </button>
         )
       })}
+    </div>
+        </div>
+      </div>
     </div>
   )
 }

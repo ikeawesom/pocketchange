@@ -11,7 +11,7 @@ interface Props {
 export function GuideSheet({ currency, onClose }: Props) {
   const r = currency.cashRounding
   return (
-    <Sheet id="guide" title={`${currency.name} note guide`} onClose={onClose}>
+    <Sheet id="guide" title={`${currency.name} - notes & coins`} onClose={onClose}>
       {currency.noteFormatHint && <p class="guide-hint">{currency.noteFormatHint}</p>}
 
       <ul class="guide-list">
@@ -19,7 +19,7 @@ export function GuideSheet({ currency, onClose }: Props) {
           <li key={d.value} class="guide-item">
             <Chip denom={d} big />
             <div class="guide-text">
-              <strong>{d.label}</strong> <span class="muted">{d.type}</span>
+              <span class="muted guide-type">{d.type}</span>
               {d.hint && <p class="guide-note">{d.hint}</p>}
             </div>
           </li>
@@ -28,7 +28,7 @@ export function GuideSheet({ currency, onClose }: Props) {
 
       {currency.excluded.length > 0 && (
         <section>
-          <h3 class="guide-h">Legal tender you will rarely see</h3>
+          <h3 class="guide-h">Rarely seen</h3>
           <ul class="plain">
             {currency.excluded.map((x) => (
               <li key={x.label}>
@@ -51,7 +51,7 @@ export function GuideSheet({ currency, onClose }: Props) {
         </section>
       )}
 
-      <section>
+      <section class="guide-foot">
         <h3 class="guide-h">Verified {currency.verifiedOn}</h3>
         {currency.provenanceNote && <p class="muted">{currency.provenanceNote}</p>}
         <ul class="plain">

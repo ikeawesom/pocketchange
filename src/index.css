@@ -195,7 +195,10 @@ button {
 
 .topbar-actions {
   display: flex;
-  flex: none;
+  align-items: center;
+  gap: var(--s1);
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .currency-btn {
@@ -203,8 +206,8 @@ button {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--s2);
-  padding: 0 var(--s3);
+  gap: var(--s1);
+  padding: 0 var(--s2);
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--r-md);
@@ -251,14 +254,31 @@ button {
 }
 
 /* Price + notices */
+.pay-top {
+  flex: none;
+}
+
 .price {
+  display: block;
+  width: 100%;
   font-family: var(--font-head);
-  text-align: right;
+  text-align: center;
   font-size: clamp(40px, 12vw, 56px);
   font-weight: 700;
   line-height: 1.1;
-  padding: var(--s2) 0;
+  padding: var(--s1) 0;
   overflow-wrap: anywhere;
+}
+
+button.price-btn {
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+button.price-btn:hover {
+  box-shadow: var(--glow);
 }
 
 .price-empty {
@@ -297,6 +317,8 @@ button {
 
 /* Option switcher */
 .segmented {
+  position: relative;
+  flex: none;
   display: flex;
   gap: var(--s1);
   padding: var(--s1);
@@ -304,7 +326,23 @@ button {
   border-radius: var(--r-md);
 }
 
+.segment-pill {
+  position: absolute;
+  top: var(--s1);
+  bottom: var(--s1);
+  left: var(--s1);
+  width: calc((100% - 2 * var(--s1) - (var(--n) - 1) * var(--s1)) / var(--n));
+  background: var(--surface);
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 1px var(--border);
+  transform: translateX(calc(var(--i) * (100% + var(--s1))));
+  transition: transform var(--t-med) var(--ease-spring);
+  pointer-events: none;
+}
+
 .segment {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 48px;
   min-width: 0;
@@ -320,13 +358,15 @@ button {
 }
 
 .segment[aria-checked='true'] {
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--border);
+  background: transparent;
+  box-shadow: none;
 }
 
 .segment-name {
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .segment-sub {
@@ -335,11 +375,20 @@ button {
 }
 
 /* Trays + chips */
-.tray {
+.ticket {
+  flex: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.tray {
   padding: var(--s3) var(--s4);
+}
+
+.tray-back .tray-total {
+  color: var(--accent-2);
 }
 
 .tray-head {
@@ -378,9 +427,33 @@ button {
 }
 
 .perforation {
-  flex: none;
+  position: relative;
+  height: 0;
   border-top: 2px dashed var(--perf);
-  margin: 0 var(--s1);
+  margin: 0 var(--s4);
+}
+
+/* Side notches: half-circles of page colour biting into the ticket edge. */
+.perforation::before,
+.perforation::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.perforation::before {
+  left: calc(-1 * var(--s4) - 10px);
+  clip-path: inset(0 0 0 50%);
+}
+
+.perforation::after {
+  right: calc(-1 * var(--s4) - 10px);
+  clip-path: inset(0 50% 0 0);
 }
 
 .chip {
@@ -424,6 +497,22 @@ button {
   font-size: 0.9375rem;
 }
 
+.tray-chips .chip {
+  animation: chip-drop var(--t-slow) var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+@keyframes chip-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.92);
+  }
+}
+
+.chip-coin[data-long] {
+  font-size: 0.625rem;
+}
+
 .chip-label {
   max-width: 100%;
   overflow: hidden;
@@ -445,6 +534,87 @@ button {
 }
 
 /* Keypad */
+.keypad-area {
+  flex: none;
+}
+
+.keypad-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--t-med) var(--ease-out), opacity var(--t-med) var(--ease-out);
+}
+
+.keypad-wrap[data-collapsed='true'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows var(--t-med) var(--ease-out), opacity var(--t-med) var(--ease-out),
+    visibility 0s linear var(--t-med);
+}
+
+.keypad-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.keypad-handle {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+.keypad-handle:hover {
+  box-shadow: var(--glow);
+}
+
+.keypad-handle span {
+  width: 40px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--perf);
+}
+
+.keypad-bar {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 0 var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  animation: bar-in var(--t-med) var(--ease-out);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+.keypad-bar:hover {
+  box-shadow: var(--glow);
+}
+
+.keypad-bar strong {
+  font-family: var(--font-head);
+  font-size: 1rem;
+  color: var(--text);
+}
+
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 .keypad {
   flex: none;
   display: grid;
@@ -491,6 +661,13 @@ button {
   align-items: flex-end;
   justify-content: center;
   background: color-mix(in srgb, var(--text) 45%, transparent);
+  animation: fade-in var(--t-med) var(--ease-out);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .sheet {
@@ -502,7 +679,9 @@ button {
   background: var(--bg);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   padding-bottom: env(safe-area-inset-bottom);
-  animation: sheet-in var(--t-med) var(--ease-spring);
+  /* The spring overshoots upward; the shadow fills the sliver under the sheet. */
+  box-shadow: 0 48px 0 var(--bg);
+  animation: sheet-in var(--t-slow) var(--ease-spring);
 }
 
 .sheet:focus {
@@ -511,11 +690,7 @@ button {
 
 @keyframes sheet-in {
   from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
+    transform: translateY(100%);
   }
 }
 
@@ -664,9 +839,9 @@ button {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--s2);
-  min-height: 36px;
+  min-height: 0;
   font-size: 0.875rem;
   color: var(--muted);
 }
@@ -679,7 +854,6 @@ button {
 }
 
 .rate-pill {
-  margin-left: auto;
   min-height: 44px;
   padding: 0 var(--s3);
   background: var(--surface);
@@ -938,15 +1112,41 @@ button {
   margin-bottom: var(--s1);
 }
 
+.trip-link {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .trip-stamp {
-  flex: none;
-  padding: 2px var(--s2);
+  min-width: 0;
+  max-width: 44vw;
+  padding: 2px 6px;
+  font-size: 0.6875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  line-height: 1.6;
+  transition: box-shadow var(--t-fast) var(--ease);
   border: 1.5px solid var(--stamp);
   border-radius: var(--s1);
   color: var(--stamp);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
   transform: rotate(-2deg);
+}
+
+.trip-link:hover .trip-stamp {
+  box-shadow: var(--glow);
+}
+
+.trip-stamp-none {
+  border-color: var(--border);
+  color: var(--muted);
+  transform: none;
 }
 
 /* Tab bar */
@@ -1050,5 +1250,101 @@ button {
   from {
     opacity: 0;
     transform: translateX(-24px);
+  }
+}
+
+/* Pay: list headings, guide, My own */
+.list-h {
+  margin: 0 0 var(--s2);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.guide-type {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.guide-foot {
+  padding-top: var(--s3);
+  border-top: 1px dashed var(--perf);
+}
+
+.custom {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.custom-have {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.custom-status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.custom-short {
+  color: var(--danger);
+}
+
+.custom-ok {
+  color: var(--ok);
+}
+
+.custom-idle {
+  color: var(--muted);
+}
+
+.custom-hint {
+  flex: none;
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+}
+
+.custom-hint a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-paid {
+  flex: none;
+}
+
+/* Short phones (375x667): tighten the Pay stack so the result fits above the keypad bar. */
+@media (max-height: 700px) {
+  .price {
+    font-size: 44px;
+    padding: 0;
+  }
+  .main {
+    gap: var(--s2);
+  }
+  .tray {
+    padding: var(--s2) var(--s4);
+  }
+  .tray-head {
+    margin-bottom: var(--s2);
+  }
+  .segment {
+    min-height: 44px;
   }
 }

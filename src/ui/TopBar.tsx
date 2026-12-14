@@ -1,12 +1,15 @@
 import type { Currency } from '../data/schema.ts'
-import { ChevronDown, Guide, SettingsIcon, WalletIcon } from './Icons.tsx'
+import { ChevronDown, Guide } from './Icons.tsx'
 
 interface Props {
   currency: Currency
+  /** Active trip name; null = "No trip". */
+  tripName: string | null
   onOpen: (sheet: 'currency' | 'guide') => void
 }
 
-export function TopBar({ currency, onOpen }: Props) {
+/** Pay header: currency selector, active trip pill, notes and coins guide. */
+export function TopBar({ currency, tripName, onOpen }: Props) {
   return (
     <header class="topbar">
       <button
@@ -21,14 +24,17 @@ export function TopBar({ currency, onOpen }: Props) {
         <ChevronDown />
       </button>
       <div class="topbar-actions">
-        <button type="button" class="icon-btn" aria-label="Note guide" aria-haspopup="dialog" onClick={() => onOpen('guide')}>
+        <a class="trip-link" href="#/trips" aria-label={`Active trip: ${tripName ?? 'No trip'}. Open trips`}>
+          <span class={`trip-stamp${tripName === null ? ' trip-stamp-none' : ''}`}>{tripName ?? 'No trip'}</span>
+        </a>
+        <button
+          type="button"
+          class="icon-btn"
+          aria-label="Notes and coins guide"
+          aria-haspopup="dialog"
+          onClick={() => onOpen('guide')}
+        >
           <Guide />
-        </button>
-        <button type="button" class="icon-btn" aria-label="Wallet" onClick={() => (location.hash = '#/wallet/holding')}>
-          <WalletIcon />
-        </button>
-        <button type="button" class="icon-btn" aria-label="Settings" onClick={() => (location.hash = '#/settings')}>
-          <SettingsIcon />
         </button>
       </div>
     </header>

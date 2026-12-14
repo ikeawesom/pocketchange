@@ -7,13 +7,15 @@ interface StepperProps {
   label: string
   value: number
   onChange: (n: number) => void
+  /** Upper bound (default 9999), e.g. the count held in the wallet. */
+  max?: number
 }
 
 const MAX = 9999
 
 /** [-] digits input [+]. 44px targets. */
-export function Stepper({ label, value, onChange }: StepperProps) {
-  const set = (n: number) => onChange(Math.min(MAX, Math.max(0, n)))
+export function Stepper({ label, value, onChange, max = MAX }: StepperProps) {
+  const set = (n: number) => onChange(Math.min(Math.min(MAX, max), Math.max(0, n)))
   return (
     <div class="stepper">
       <button type="button" class="step-btn" aria-label={`Fewer ${label}`} disabled={value <= 0} onClick={() => set(value - 1)}>
@@ -29,12 +31,13 @@ export function Stepper({ label, value, onChange }: StepperProps) {
         onInput={(e) => {
           const el = e.currentTarget as HTMLInputElement
           const digits = el.value.replace(/\D/g, '').slice(0, 4)
-          el.value = String(Number(digits || '0'))
-          set(Number(digits || '0'))
+          const n = Math.min(Math.min(MAX, max), Number(digits || '0'))
+          el.value = String(n)
+          set(n)
         }}
         onFocus={(e) => (e.currentTarget as HTMLInputElement).select()}
       />
-      <button type="button" class="step-btn" aria-label={`More ${label}`} onClick={() => set(value + 1)}>
+      <button type="button" class="step-btn" aria-label={`More ${label}`} disabled={value >= max} onClick={() => set(value + 1)}>
         +
       </button>
     </div>
