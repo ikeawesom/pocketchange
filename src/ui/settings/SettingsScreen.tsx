@@ -226,6 +226,11 @@ function DataPage() {
     if (!file) return
     setPending(null)
     setImportError(null)
+    // A full backup (2,000 payments) is well under 2 MB; refuse anything far larger before reading it.
+    if (file.size > 5 * 1024 * 1024) {
+      setImportError('That file is too large to be a PocketChange backup.')
+      return
+    }
     let text: string
     try {
       text = await file.text()
