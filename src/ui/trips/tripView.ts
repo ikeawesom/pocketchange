@@ -133,3 +133,41 @@ export function categoryTotals(
     .sort((a, b) => b.total - a.total)
   return { rows, total, excluded }
 }
+
+/** Daily totals for the last `n` days of the range (left-padded with zeros), for the hero mini chart. */
+export function lastDayTotals(
+  items: Payment[],
+  home: string,
+  exponentOf: (code: string) => number,
+  range: { start?: string; end?: string } = {},
+  n = 7,
+  tzOffsetMin?: number,
+): number[] {
+  const t = dailyBuckets(items, home, exponentOf, range, tzOffsetMin).days.slice(-n).map((d) => d.total)
+  return [...Array(Math.max(0, n - t.length)).fill(0), ...t]
+}
+
+/** Largest category by home-equivalent spend, or null when nothing is categorised and rated. */
+export function topCategory(
+  items: Payment[],
+  home: string,
+  exponentOf: (code: string) => number,
+): CategoryRow | null {
+  return categoryTotals(items, home, exponentOf).rows[0] ?? null
+}
+
+/** Home-equivalent sum over all payments; `partial` when any payment has no home rate. */
+export function spendSummary(
+  items: Payment[],
+  home: string,
+  exponentOf: (code: string) => number,
+): { total: number; partial: boolean; count: number } {
+  let total = 0
+  let partial = false
+  for (const p of items) {
+    const eq = homeEq(p, home, exponentOf)
+    if (eq === null) partial = true
+    else total += eq
+  }
+  return { total, partial, count: items.length }
+}

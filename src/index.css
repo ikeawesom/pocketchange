@@ -22,10 +22,8 @@
   --focus: #1b2433;
   --tab-active-bg: var(--surface-2);
   --tab-active-fg: var(--text);
-  --paper: #fbfaf6;
-  --paper-ink: #1b2433;
-  --paper-line: #b9c2cc;
-  --paper-shadow: 0 6px 14px rgb(27 36 51 / 0.14);
+  --danger-bg: #fdecea;
+  --scrim: rgb(20 16 12 / 0.45);
 
   --chip-ink-dark: #14171A;
   --chip-ink-light: #FFFFFF;
@@ -78,8 +76,8 @@
   --danger: #ff8a8a;
   --ok: #5fd68f;
   --focus: #e8edf7;
-  --paper: #f8f6f0;
-  --paper-shadow: 0 0 0 transparent;
+  --danger-bg: #3a1a1a;
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -98,8 +96,8 @@
     --danger: #ff8a8a;
     --ok: #5fd68f;
     --focus: #e8edf7;
-    --paper: #f8f6f0;
-    --paper-shadow: 0 0 0 transparent;
+    --danger-bg: #3a1a1a;
+    --scrim: rgb(0 0 0 / 0.6);
   }
 }
 
@@ -119,7 +117,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -152,29 +152,21 @@ button {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--s3);
-  padding: var(--s2) 0 var(--s3);
+  padding: var(--s3) 0 var(--s5);
 }
 
 .rates-line:empty {
   display: none;
 }
 
-/* Pay sub-row: currency button + trip pill under the title bar */
-.pay-sub {
-  min-height: 52px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-}
-
 .currency-btn {
   min-height: 44px;
   min-width: 0;
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--s1);
@@ -189,14 +181,6 @@ button {
   font-family: var(--font-head);
   font-weight: 700;
   font-size: 1.125rem;
-}
-
-.currency-name {
-  color: var(--muted);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .icon-btn {
@@ -227,6 +211,7 @@ button {
 /* Price + notices */
 .pay-top {
   flex: none;
+  padding-bottom: var(--s3);
 }
 
 .price {
@@ -398,33 +383,9 @@ button.price-btn:hover {
 }
 
 .perforation {
-  position: relative;
   height: 0;
-  border-top: 2px dashed var(--perf);
+  border-top: 1px solid var(--border);
   margin: 0 var(--s4);
-}
-
-/* Side notches: half-circles of page colour biting into the ticket edge. */
-.perforation::before,
-.perforation::after {
-  content: '';
-  position: absolute;
-  top: -12px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.perforation::before {
-  left: calc(-1 * var(--s4) - 10px);
-  clip-path: inset(0 0 0 50%);
-}
-
-.perforation::after {
-  right: calc(-1 * var(--s4) - 10px);
-  clip-path: inset(0 50% 0 0);
 }
 
 .chip {
@@ -638,12 +599,22 @@ button.price-btn:hover {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 40; /* above the sticky .appbar (30), below the Paid stamp (100), onboarding (150) and tours (200) */
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: color-mix(in srgb, var(--text) 45%, transparent);
+  background: var(--scrim);
   animation: fade-in var(--t-med) var(--ease-out);
+}
+
+.sheet-backdrop.is-closing {
+  animation: fade-out var(--t-sheet) var(--ease-in) forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes fade-in {
@@ -671,6 +642,16 @@ button.price-btn:hover {
 
 @keyframes sheet-in {
   from {
+    transform: translateY(100%);
+  }
+}
+
+.sheet.is-closing {
+  animation: sheet-out var(--t-sheet) var(--ease-in) forwards;
+}
+
+@keyframes sheet-out {
+  to {
     transform: translateY(100%);
   }
 }
@@ -777,7 +758,7 @@ button.price-btn:hover {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  padding: 0 0 0 var(--s3);
+  padding: var(--s3);
   background: var(--surface-2);
   border-radius: var(--r-sm);
 }
@@ -786,12 +767,8 @@ button.price-btn:hover {
   flex: 1;
   min-width: 0;
 }
-
-.guide-hint {
-  margin: 0;
-  padding: var(--s3);
-  background: var(--surface-2);
-  border-radius: var(--r-sm);
+.guide-tip .icon-btn {
+  margin: calc(-1 * var(--s2)) calc(-1 * var(--s2)) calc(-1 * var(--s2)) 0;
 }
 
 .guide-list {
@@ -952,9 +929,37 @@ button.price-btn:hover {
 }
 
 .field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
   margin: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--danger-bg);
   color: var(--danger);
+  border-radius: var(--r-md);
   font-size: 0.875rem;
+  animation: field-shake 300ms var(--ease-out);
+}
+
+.field-error svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes field-shake {
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
 }
 
 .select {
@@ -1025,19 +1030,22 @@ button.price-btn:hover {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  /* One shared column grid (rows use subgrid) so every stepper lines up, whatever the chip width. */
+  display: grid;
+  grid-template-columns: max-content auto 1fr;
   gap: var(--s3);
 }
 
 .count-row {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   gap: var(--s3);
 }
 
 .count-row .chip {
-  flex: none;
+  justify-self: start;
 }
 
 .count-sub {
@@ -1106,16 +1114,40 @@ button.price-btn:hover {
 }
 
 .toast {
-  flex: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  bottom: calc(56px + var(--s2) + max(var(--s2), env(safe-area-inset-bottom)) + 1px + var(--s3));
+  z-index: 9;
+  width: min(448px, calc(100% - 32px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s2);
-  margin-top: var(--s2);
   padding: var(--s1) var(--s1) var(--s1) var(--s4);
   background: var(--text);
   color: var(--bg);
   border-radius: var(--r-md);
+  animation: toast-in 220ms var(--ease-out);
+}
+
+.toast.is-leaving {
+  animation: toast-out 180ms var(--ease-in) forwards;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 .toast .btn-ghost {
@@ -1123,41 +1155,110 @@ button.price-btn:hover {
   text-decoration: underline;
 }
 
-.trip-link {
-  flex: 0 1 auto;
+.trip-switch {
+  flex: 1;
   min-width: 0;
   min-height: 44px;
   display: flex;
   align-items: center;
-  text-decoration: none;
+  justify-content: flex-start;
+  gap: var(--s1);
+  padding: 0 var(--s2);
+  margin-left: calc(-1 * var(--s2));
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
+  font-family: var(--font-head);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  transition: box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
 }
-
-.trip-stamp {
+.trip-switch:hover {
+  box-shadow: var(--glow);
+}
+.trip-switch:active {
+  background: var(--surface-2);
+}
+.trip-switch svg {
+  flex: none;
+  color: var(--muted);
+}
+.trip-switch-name {
   min-width: 0;
-  max-width: 44vw;
-  padding: 2px 6px;
-  font-size: 0.75rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: inline-block;
-  line-height: 1.6;
-  transition: box-shadow var(--t-fast) var(--ease);
-  border: 1.5px solid var(--stamp);
-  border-radius: var(--s1);
-  color: var(--stamp);
-  font-family: var(--font-mono);
-  transform: rotate(-2deg);
+}
+.trip-switch-name.is-none {
+  color: var(--muted);
+  font-weight: 600;
 }
 
-.trip-link:hover .trip-stamp {
+/* Trip picker sheet (src/ui/TripPickerSheet.tsx) */
+.trip-pick {
+  display: flex;
+  flex-direction: column;
+}
+.trip-pick-row {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
+  text-align: left;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+.trip-pick-row:hover {
   box-shadow: var(--glow);
 }
-
-.trip-stamp-none {
-  border-color: var(--border);
+.radio {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.radio::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform var(--t-fast) var(--ease);
+}
+.trip-pick-row[aria-checked='true'] .radio {
+  border-color: var(--accent);
+}
+.trip-pick-row[aria-checked='true'] .radio::after {
+  transform: scale(1);
+}
+.trip-pick-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.trip-pick-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip-pick-meta {
   color: var(--muted);
-  transform: none;
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Tab bar */
@@ -1276,7 +1377,7 @@ button.price-btn:hover {
 
 .guide-foot {
   padding-top: var(--s3);
-  border-top: 1px dashed var(--perf);
+  border-top: 1px solid var(--border);
 }
 
 .custom {
@@ -1363,6 +1464,26 @@ button.price-btn:hover {
       opacity: 0;
     }
   }
+  @keyframes sheet-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes field-shake {
+    from {
+      opacity: 0;
+    }
+  }
   @keyframes chip-drop {
     from {
       opacity: 0;
@@ -1416,6 +1537,9 @@ button.price-btn:hover {
 .input:hover {
   box-shadow: var(--glow);
 }
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
 .input.num {
   font-family: var(--font-mono);
   text-align: right;
@@ -1426,6 +1550,7 @@ button.price-btn:hover {
 .fineprint {
   margin: 0;
   font-size: 0.8125rem;
+  line-height: 1.45;
   color: var(--muted);
 }
 .fineprint a {
@@ -1451,26 +1576,55 @@ button.price-btn:hover {
   line-height: 1.15;
 }
 
-/* Receipt paper card with a zigzag bottom edge */
-.receipt {
-  --tear: 8px;
-  background: var(--paper);
-  color: var(--paper-ink);
-  padding: 1.25rem 1rem 1.75rem;
-  mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear)) no-repeat,
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tear) * 2) var(--tear) repeat-x;
-  -webkit-mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear)) no-repeat,
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tear) * 2) var(--tear) repeat-x;
+/* CTA row: secondary first (left), primary last (right); a lone button fills the row. */
+.actions {
+  display: flex;
+  gap: var(--s2);
 }
-.receipt hr {
-  border: 0;
-  border-top: 1px dashed var(--paper-line);
-  margin: 0.75rem 0;
+.actions > .btn {
+  flex: 1 1 0;
+  min-width: 0;
 }
-.receipt :focus-visible {
-  outline-color: var(--paper-ink);
+
+/* Empty state: sits on the page background, centred in the remaining space. */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s5) 0;
+  text-align: center;
+}
+.empty-icon {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--s2);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.empty-icon svg {
+  width: 28px;
+  height: 28px;
+}
+.empty-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.empty-text {
+  margin: 0;
+  max-width: 30ch;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.empty .actions {
+  margin-top: var(--s3);
 }
 
 /* Segmented control with a sliding pill: <div class="seg" role="tablist"><button role="tab" aria-selected> */

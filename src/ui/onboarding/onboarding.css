@@ -72,10 +72,6 @@
   outline: none;
 }
 
-.onb-body .fineprint {
-  margin: 0;
-}
-
 .onb-dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

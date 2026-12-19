@@ -20,11 +20,12 @@ import { PayScreen } from './ui/PayScreen.tsx'
 import { SettingsScreen } from './ui/settings/SettingsScreen.tsx'
 import { TripsScreen } from './ui/trips/TripsScreen.tsx'
 import { WalletScreen } from './ui/wallet/WalletScreen.tsx'
+import { TripPickerSheet } from './ui/TripPickerSheet.tsx'
 import { TabBar } from './ui/TabBar.tsx'
 import { TourHost } from './ui/tour/tour-host.tsx'
 import { useTourState } from './ui/tour/use-tour-state.ts'
 
-type SheetName = 'currency' | 'guide' | 'paid' | null
+type SheetName = 'currency' | 'guide' | 'paid' | 'trips' | null
 
 const DEFAULT_CODE = 'THB'
 const known = (code: string) => ALL_CURRENCIES.some((c) => c.code === code)
@@ -75,6 +76,11 @@ function Shell() {
   )
   const option = myOwn ? (custom ?? undefined) : result.options[Math.min(optIdx, result.options.length - 1)]
   const switchIndex = myOwn ? result.options.length : Math.min(optIdx, Math.max(0, result.options.length - 1))
+
+  // Pay sheets belong to the Pay route: any route change (tab, back gesture, typed URL) closes them.
+  useEffect(() => {
+    setSheet(null)
+  }, [route.name])
 
   useEffect(() => {
     if (price === 0) {
@@ -176,6 +182,7 @@ function Shell() {
         <CurrencySheet currencies={ALL_CURRENCIES} current={code} tripCodes={trip?.currencies} onPick={pickCurrency} onClose={close} />
       )}
       {sheet === 'guide' && <GuideSheet currency={currency} onClose={close} />}
+      {sheet === 'trips' && <TripPickerSheet onClose={close} />}
       {onboarding && <Onboarding payCode={code} onDone={finishOnboarding} />}
       <TourHost tour={tour} route={route} sheet={sheet} onboarding={onboarding} />
       {sheet === 'paid' && option && (

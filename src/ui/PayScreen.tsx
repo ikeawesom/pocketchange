@@ -43,7 +43,7 @@ interface Props {
   onKey: (key: string) => void
   onSwitch: (i: number) => void
   onPick: (value: number, count: number) => void
-  onOpen: (sheet: 'currency' | 'guide' | 'settings' | 'paid') => void
+  onOpen: (sheet: 'currency' | 'guide' | 'settings' | 'paid' | 'trips') => void
 }
 
 export function PayScreen(p: Props) {

@@ -9,7 +9,7 @@ import { itemsTotal, pay, setCount, total } from '../wallet/wallet.ts'
 import { Chip, denomFor } from './Chip.tsx'
 import { Food, Other, Shopping, Stay, Transport } from './Icons.tsx'
 import { CountRows } from './Stepper.tsx'
-import { Sheet } from './Sheet.tsx'
+import { Sheet, useSheetClose } from './Sheet.tsx'
 import './paid.css'
 
 interface Props {
@@ -65,6 +65,12 @@ function Chips({ items, currency }: { items: ComboItem[]; currency: Currency }) 
   )
 }
 
+/** Hands the Sheet's animated close out to the parent, which renders the Sheet and cannot read its context. */
+function CloseBridge({ to }: { to: { current: (after?: () => void) => void } }) {
+  to.current = useSheetClose()
+  return null
+}
+
 export function PaidSheet({ currency, option, price, wallet: liveWallet, today, onDone, onClose }: Props) {
   const app = useAppState()
   // Freeze the wallet as it was when the sheet opened: after Confirm the live wallet already holds
@@ -78,6 +84,7 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
   const [drift, setDrift] = useState(false)
   const [stamp, setStamp] = useState(false)
   const timer = useRef<number | undefined>(undefined)
+  const sheetClose = useRef<(after?: () => void) => void>((after) => after?.())
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const code = currency.code
@@ -89,7 +96,7 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
   const confirm = () => {
     if (stamp) return
     if (recorded) {
-      onDone()
+      sheetClose.current(onDone)
       return
     }
     const r = app.recordPaid({
@@ -108,7 +115,7 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
       return
     }
     setStamp(true)
-    timer.current = window.setTimeout(onDone, STAMP_MS)
+    timer.current = window.setTimeout(() => sheetClose.current(onDone), STAMP_MS)
   }
   const close = () => (recorded ? onDone() : onClose())
 
@@ -118,18 +125,19 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
       title={`Paid ${money(price, code)}?`}
       onClose={close}
       footer={
-        <div class="row">
-          <button type="button" class="btn btn-primary" onClick={confirm} disabled={stamp}>
-            {recorded ? 'Done' : 'Confirm'}
-          </button>
+        <div class="actions">
           {!recorded && (
-            <button type="button" class="btn" onClick={onClose}>
+            <button type="button" class="btn" onClick={() => sheetClose.current(onClose)}>
               Cancel
             </button>
           )}
+          <button type="button" class="btn btn-primary" onClick={confirm} disabled={stamp}>
+            {recorded ? 'Done' : 'Confirm'}
+          </button>
         </div>
       }
     >
+      <CloseBridge to={sheetClose} />
       <section>
         <h3 class="guide-h">
           You handed over - <span class="paid-total">{money(option.pay, code)}</span>

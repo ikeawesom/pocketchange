@@ -166,3 +166,37 @@ export const Info = () => (
     <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
   </Svg>
 )
+
+export const AlertIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5M12 16h.01" />
+  </Svg>
+)
+
+export const EmptyWalletIcon = () => (
+  <Svg>
+    <path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11" />
+    <path d="M16 13.5h.01" />
+    <path d="M3 3l18 18" />
+  </Svg>
+)
+
+export const SuitcaseIcon = () => (
+  <Svg>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M8 7v13M16 7v13" />
+  </Svg>
+)
+
+export const SwitchIcon = () => (
+  <Svg size={18}>
+    <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
+  </Svg>
+)
+
+export const CheckIcon = () => (
+  <Svg>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Svg>
+)

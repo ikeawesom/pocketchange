@@ -1,5 +1,5 @@
 // View, edit (note, category, date) or remove one payment. Amount is never editable.
-import { useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../data/index.ts'
 import type { ComboItem } from '../engine/types.ts'
 import { money } from '../lib/money.ts'
@@ -7,7 +7,7 @@ import { CATEGORIES, CATEGORY_LABEL, NOTE_MAX } from '../model/types.ts'
 import type { Category, Payment } from '../model/types.ts'
 import { useAppState } from '../state/AppState.tsx'
 import { Chip, denomFor } from './Chip.tsx'
-import { Sheet } from './Sheet.tsx'
+import { Sheet, useSheetClose } from './Sheet.tsx'
 import { dayOf } from './trips/tripView.ts'
 import './payments.css'
 
@@ -25,6 +25,12 @@ function ChipRow({ label, code, items }: { label: string; code: string; items: C
   )
 }
 
+/** Hands the Sheet's animated close out to the parent, which renders the Sheet and cannot read its context. */
+function CloseBridge({ to }: { to: { current: (after?: () => void) => void } }) {
+  to.current = useSheetClose()
+  return null
+}
+
 interface Props {
   payment: Payment
   tripName: string
@@ -37,41 +43,50 @@ export function PaymentSheet({ payment: p, tripName, onClose }: Props) {
   const [category, setCategory] = useState<Category | null>(p.category ?? null)
   const [day, setDay] = useState(dayOf(p.at))
   const [confirming, setConfirming] = useState(false)
+  const sheetClose = useRef<(after?: () => void) => void>((after) => after?.())
 
   const save = () => {
     editPayment(p.id, { note, category, ...(day ? { day } : {}) })
-    onClose()
+    sheetClose.current(onClose)
   }
   const remove = () => {
     const r = undoPaid(p.id)
-    onClose()
+    sheetClose.current(onClose)
     if (r) toast(r.drift ? 'Payment removed - check your cash' : 'Payment removed - cash returned')
   }
 
   const footer = confirming ? (
     <div class="pay-confirm" role="alertdialog" aria-label="Confirm remove">
       <p>Remove this payment? The cash goes back in your wallet.</p>
-      <button type="button" class="btn btn-danger" onClick={remove}>
-        Remove payment
-      </button>
-      <button type="button" class="btn" onClick={() => setConfirming(false)}>
-        Keep
-      </button>
+      <div class="actions">
+        <button type="button" class="btn" onClick={() => setConfirming(false)}>
+          Keep
+        </button>
+        <button type="button" class="btn btn-danger" onClick={remove}>
+          Remove payment
+        </button>
+      </div>
     </div>
   ) : (
-    <div class="pay-footer">
-      <button type="button" class="btn btn-primary" onClick={save}>
-        Save
-      </button>
-      <button type="button" class="btn btn-danger" onClick={() => setConfirming(true)}>
+    <>
+      <div class="actions">
+        <button type="button" class="btn" onClick={() => sheetClose.current(onClose)}>
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" onClick={save}>
+          Save
+        </button>
+      </div>
+      <button type="button" class="btn btn-danger btn-block" onClick={() => setConfirming(true)}>
         Remove payment
       </button>
-    </div>
+    </>
   )
 
   return (
     <Sheet id="payment-sheet" title="Payment" onClose={onClose} footer={footer}>
       <div class="pay-sheet">
+        <CloseBridge to={sheetClose} />
         <dl class="pay-facts">
           <dt>Amount</dt>
           <dd class="pay-ic">{money(p.price, p.currency)}</dd>

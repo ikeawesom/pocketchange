@@ -4,7 +4,8 @@ import type { Wallet } from '../../engine/types.ts'
 import { money } from '../../lib/money.ts'
 import { toHome } from '../../rates/rates.ts'
 import { parseExchanged, pieceCounts, parseMajor, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
-import { Sheet } from '../Sheet.tsx'
+import { FieldError } from '../FieldError.tsx'
+import { Sheet, useSheetClose } from '../Sheet.tsx'
 import { CountRows } from '../Stepper.tsx'
 import { minorToMajor } from './walletView.ts'
 import './wallet.css'
@@ -23,6 +24,53 @@ interface Props {
   onSave: (w: Wallet, lowCash: number) => void
   onStop: () => void
   onClose: () => void
+}
+
+interface FooterProps {
+  code: string
+  showStop: boolean
+  canSave: boolean
+  confirming: boolean
+  setConfirming: (v: boolean) => void
+  onSave: () => void
+  onStop: () => void
+}
+
+/** Sheet footer; its own component so it can reach the Sheet's animated close. */
+function EditFooter({ code, showStop, canSave, confirming, setConfirming, onSave, onStop }: FooterProps) {
+  const close = useSheetClose()
+  if (confirming) {
+    return (
+      <>
+        <p class="fineprint">Stop tracking {code} cash? Your counts will be deleted from this device.</p>
+        <div class="actions">
+          <button type="button" class="btn" onClick={() => setConfirming(false)}>
+            Keep it
+          </button>
+          <button type="button" class="btn btn-danger" onClick={() => close(onStop)}>
+            Yes, stop tracking
+          </button>
+        </div>
+      </>
+    )
+  }
+  return (
+    <>
+      <div class="actions">
+        <button type="button" class="btn" onClick={() => close()}>
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" disabled={!canSave} onClick={() => close(onSave)}>
+          Save
+        </button>
+      </div>
+      {showStop && (
+        <button type="button" class="btn btn-danger btn-block" onClick={() => setConfirming(true)}>
+          Stop tracking {code}
+        </button>
+      )}
+    </>
+  )
 }
 
 const sameCounts = (a: Record<string, number>, b: Record<string, number>) => {
@@ -49,39 +97,15 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
   const canExchange = !wallet && currency.code !== home.code && Number.isFinite(rate)
 
   const footer = (
-    <>
-      <div class="row">
-        <button
-          type="button"
-          class="btn btn-primary"
-          disabled={!dirty || lowBad}
-          onClick={() => onSave({ ...draft, updatedOn: today }, lowMinor ?? 0)}
-        >
-          Save
-        </button>
-        <button type="button" class="btn" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-      {wallet &&
-        (confirming ? (
-          <div class="confirm">
-            <p>Stop tracking {currency.code} cash? Your counts will be deleted from this device.</p>
-            <div class="row">
-              <button type="button" class="btn btn-danger" onClick={onStop}>
-                Yes, stop tracking
-              </button>
-              <button type="button" class="btn" onClick={() => setConfirming(false)}>
-                Keep it
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" class="btn btn-ghost" onClick={() => setConfirming(true)}>
-            Stop tracking {currency.code}
-          </button>
-        ))}
-    </>
+    <EditFooter
+      code={currency.code}
+      showStop={!!wallet}
+      canSave={dirty && !lowBad}
+      confirming={confirming}
+      setConfirming={setConfirming}
+      onSave={() => onSave({ ...draft, updatedOn: today }, lowMinor ?? 0)}
+      onStop={onStop}
+    />
   )
 
   return (
@@ -127,9 +151,10 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
           autoComplete="off"
           placeholder={`${minorToMajor(defaultLow, currency.minorUnits)} (largest note)`}
           value={low}
+          aria-invalid={lowBad ? 'true' : undefined}
           onInput={(e) => setLow((e.currentTarget as HTMLInputElement).value)}
         />
-        {lowBad && <p class="field-error">Enter an amount in {currency.code}, up to {currency.minorUnits} decimals.</p>}
+        {lowBad && <FieldError>Enter an amount in {currency.code}, up to {currency.minorUnits} decimals.</FieldError>}
       </div>
     </Sheet>
   )

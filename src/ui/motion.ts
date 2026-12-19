@@ -14,8 +14,11 @@ export function withViewTransition(update: () => void): void {
     update()
     return
   }
-  doc.startViewTransition(async () => {
+  const vt = doc.startViewTransition(async () => {
     update()
     await afterRender()
-  })
+  }) as { ready?: Promise<unknown>; finished?: Promise<unknown> } | undefined
+  // A newer navigation skips the running transition; its promises then reject with AbortError (expected, not an error).
+  vt?.ready?.catch(() => {})
+  vt?.finished?.catch(() => {})
 }

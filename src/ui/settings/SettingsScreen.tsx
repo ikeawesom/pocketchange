@@ -9,6 +9,8 @@ import type { BackupSummary, ThemeChoice } from '../../model/types.ts'
 import { ageLabel, ATTRIBUTION_URL, rateFor } from '../../rates/rates.ts'
 import { navigate } from '../../lib/router.ts'
 import { AppBar } from '../AppBar.tsx'
+import { FieldError } from '../FieldError.tsx'
+import { Screen } from '../Screen.tsx'
 import { useAppRates, useAppState } from '../../state/AppState.tsx'
 import {
   backupFilename,
@@ -62,10 +64,9 @@ function goRoot() {
 
 function Page({ title, children }: { title: string; children: ComponentChildren }) {
   return (
-    <main class="main set-page">
-      <AppBar title={title} onBack={goRoot} />
+    <Screen class="set-page" bar={<AppBar title={title} onBack={goRoot} />}>
       <div class="set-stack">{children}</div>
-    </main>
+    </Screen>
   )
 }
 
@@ -101,7 +102,7 @@ function CurrencyPage() {
         <span>{rates.refreshing ? 'Refreshing...' : 'Refresh rates'}</span>
         <span class="set-link-status">{status}</span>
       </button>
-      {rates.error && <p class="field-error">{rates.error}</p>}
+      {rates.error && <FieldError>{rates.error}</FieldError>}
 
       {same ? (
         <p class="fineprint">{code} is your home currency, so there is nothing to convert.</p>
@@ -120,19 +121,21 @@ function CurrencyPage() {
               autoComplete="off"
               placeholder="e.g. 26.1"
               value={manual}
-              aria-invalid={manualBad}
+              aria-invalid={manualBad ? 'true' : undefined}
               onInput={(e) => setManual((e.currentTarget as HTMLInputElement).value)}
             />
           </label>
-          {manualBad && <p class="field-error">Enter a number above 0</p>}
-          <button
-            type="button"
-            class="btn btn-primary btn-block"
-            disabled={manualRate === null}
-            onClick={() => manualRate !== null && rates.setOverride(code, manualRate)}
-          >
-            Save rate
-          </button>
+          {manualBad && <FieldError>Enter a number above 0</FieldError>}
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn-primary"
+              disabled={manualRate === null}
+              onClick={() => manualRate !== null && rates.setOverride(code, manualRate)}
+            >
+              Save rate
+            </button>
+          </div>
           <button
             type="button"
             class="set-link"
@@ -257,40 +260,40 @@ function DataPage() {
         <Chevron />
       </button>
       <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={onFile} />
-      {importError && (
-        <p class="field-error" role="alert">
-          {importError}
-        </p>
-      )}
+      {importError && <FieldError>{importError}</FieldError>}
       {pending && (
         <div class="set-confirm" role="alertdialog" aria-label="Confirm import">
           <p class="fineprint">{backupSummaryText(pending.summary)}</p>
           <p>Replace everything on this phone?</p>
-          <button type="button" class="btn btn-danger btn-block" onClick={doImport}>
-            Replace everything
-          </button>
-          <button type="button" class="btn btn-block" onClick={() => setPending(null)}>
-            Cancel
-          </button>
+          <div class="actions">
+            <button type="button" class="btn" onClick={() => setPending(null)}>
+              Cancel
+            </button>
+            <button type="button" class="btn btn-danger" onClick={doImport}>
+              Replace everything
+            </button>
+          </div>
         </div>
       )}
 
       {confirmClear ? (
         <div class="set-confirm" role="alertdialog" aria-label="Confirm clear all data" tabIndex={-1} ref={panelRef}>
           <p>Delete everything? Trips, payments, wallets and settings are erased from this phone.</p>
-          <button type="button" class="btn btn-danger btn-block" onClick={() => app.clearAll()}>
-            Delete everything
-          </button>
-          <button
-            type="button"
-            class="btn btn-block"
-            onClick={() => {
-              returnFocus.current = true
-              setConfirmClear(false)
-            }}
-          >
-            Cancel
-          </button>
+          <div class="actions">
+            <button
+              type="button"
+              class="btn"
+              onClick={() => {
+                returnFocus.current = true
+                setConfirmClear(false)
+              }}
+            >
+              Cancel
+            </button>
+            <button type="button" class="btn btn-danger" onClick={() => app.clearAll()}>
+              Delete all
+            </button>
+          </div>
         </div>
       ) : (
         <button type="button" class="set-link set-link-danger" ref={clearRowRef} onClick={() => setConfirmClear(true)}>
@@ -338,14 +341,13 @@ function Root() {
   const code = readCurrentCode(app.home)
   const hasManual = code !== app.home && rateFor(code, app.home, rates.cache, rates.overrides).source === 'manual'
   return (
-    <main class="main set-root">
-      <AppBar title="Settings" />
+    <Screen class="set-root" bar={<AppBar title="Settings" />}>
       <div class="set-stack">
         <Card id="currency" title="Currency & rates" value={ratesValue(app.home, rates.cache, hasManual, Date.now())} icon={<IconCoins />} />
         <Card id="appearance" title="Appearance" value={themeLabel(app.theme)} icon={<IconSun />} tour="settings-appearance" />
         <Card id="data" title="Data and privacy" value="Stored on this device" icon={<IconShield />} />
       </div>
-    </main>
+    </Screen>
   )
 }
 

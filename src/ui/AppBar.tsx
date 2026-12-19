@@ -2,7 +2,9 @@ import type { ComponentChildren } from 'preact'
 import { BackIcon } from './Icons.tsx'
 
 interface AppBarProps {
-  title: string
+  title?: string
+  /** Replaces the title (e.g. Pay's trip switcher). */
+  left?: ComponentChildren
   /** Shows a back icon button on the left. */
   onBack?: () => void
   /** Right-side icon actions. */
@@ -11,7 +13,7 @@ interface AppBarProps {
   tourId?: string
 }
 
-export function AppBar({ title, onBack, right, tourId }: AppBarProps) {
+export function AppBar({ title, left, onBack, right, tourId }: AppBarProps) {
   return (
     <header class="appbar" data-tour={tourId}>
       <div class="appbar-inner">
@@ -20,7 +22,7 @@ export function AppBar({ title, onBack, right, tourId }: AppBarProps) {
             <BackIcon />
           </button>
         )}
-        <h1 class="appbar-title">{title}</h1>
+        {left ?? <h1 class="appbar-title">{title}</h1>}
         {right && <div class="appbar-right">{right}</div>}
       </div>
     </header>

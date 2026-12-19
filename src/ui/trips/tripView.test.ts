@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Payment } from '../../model/types.ts'
-import { categoryTotals, dailyBuckets, formatTripDates, sortTripsNewestFirst, sumHomeEq } from './tripView.ts'
+import { categoryTotals, dailyBuckets, formatTripDates, lastDayTotals, sortTripsNewestFirst, spendSummary, sumHomeEq, topCategory } from './tripView.ts'
 
 describe('formatTripDates', () => {
   it('formats ranges', () => {
@@ -72,5 +72,26 @@ describe('categoryTotals', () => {
     ])
     expect(r.total).toBe(1300)
     expect(r.excluded).toBe(1)
+  })
+})
+
+describe('hero helpers', () => {
+  const items = [
+    pay({ at: Date.UTC(2026, 11, 10, 12), price: 500, category: 'food' }),
+    pay({ at: Date.UTC(2026, 11, 12, 12), price: 700 }),
+    pay({ price: 5, currency: 'JPY' }),
+  ]
+  it('lastDayTotals pads to n and keeps the latest days', () => {
+    expect(lastDayTotals(items, 'SGD', exp, {}, 7, 0)).toEqual([0, 0, 0, 0, 500, 0, 700])
+    expect(lastDayTotals(items, 'SGD', exp, {}, 2, 0)).toEqual([0, 700])
+    expect(lastDayTotals([], 'SGD', exp, {}, 3, 0)).toEqual([0, 0, 0])
+  })
+  it('topCategory returns the largest or null', () => {
+    expect(topCategory(items, 'SGD', exp)).toEqual({ category: 'other', total: 700, share: 58 })
+    expect(topCategory([], 'SGD', exp)).toBeNull()
+  })
+  it('spendSummary sums and flags unrated', () => {
+    expect(spendSummary(items, 'SGD', exp)).toEqual({ total: 1200, partial: true, count: 3 })
+    expect(spendSummary([], 'SGD', exp)).toEqual({ total: 0, partial: false, count: 0 })
   })
 })

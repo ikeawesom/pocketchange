@@ -10,9 +10,11 @@ import { navigate } from '../../lib/router.ts'
 import { useAppRates, useAppState } from '../../state/AppState.tsx'
 import { tripTotals } from '../../trips/trips.ts'
 import { defaultLowThreshold, isLow, isoDay, pieceCounts, total } from '../../wallet/wallet.ts'
+import { EmptyState } from '../EmptyState.tsx'
 import { Chip } from '../Chip.tsx'
 import { AppBar } from '../AppBar.tsx'
-import { ChevronDown, Pencil, TopUp } from '../Icons.tsx'
+import { Screen } from '../Screen.tsx'
+import { ChevronDown, EmptyWalletIcon, Pencil, TopUp } from '../Icons.tsx'
 import { Sheet } from '../Sheet.tsx'
 import { EditWalletSheet } from './EditWalletSheet.tsx'
 import { TopUpSheet } from './TopUpSheet.tsx'
@@ -28,8 +30,7 @@ const byCode = (code: string) => ALL_CURRENCIES.find((c) => c.code === code)
 
 export function WalletScreen({ segment }: Props) {
   return (
-    <main class="wl-screen">
-      <AppBar title="Wallet" />
+    <Screen class="wl-screen" bar={<AppBar title="Wallet" />}>
       <div
         class="seg"
         role="tablist"
@@ -66,7 +67,7 @@ export function WalletScreen({ segment }: Props) {
         ))}
       </div>
       {segment === 'holding' ? <Holding /> : <HistoryView />}
-    </main>
+    </Screen>
   )
 }
 
@@ -142,7 +143,7 @@ function Holding() {
   }
 
   const addBtn = (
-    <button type="button" class="btn btn-ghost wl-add" data-tour="wallet-add" onClick={() => setAdding(true)}>
+    <button type="button" class="btn btn-primary" data-tour="wallet-add" onClick={() => setAdding(true)}>
       + Add currency
     </button>
   )
@@ -153,15 +154,16 @@ function Holding() {
         <p class="fineprint">Your cash is shared across trips - leftovers carry over automatically.</p>
       )}
       {codes.length === 0 ? (
-        <div class="wl-card wl-empty">
-          <h2>Track the cash in your pocket</h2>
-          <p class="muted">Count your notes and coins once and PocketChange only suggests what you can actually hand over.</p>
-          {addBtn}
-        </div>
+        <EmptyState
+          icon={<EmptyWalletIcon />}
+          title="No cash tracked yet"
+          text="Count the notes and coins in your pocket and PocketChange only suggests what you can hand over."
+          action={addBtn}
+        />
       ) : (
         <>
           <ul class="wl-cards">{codes.map((c, i) => card(byCode(c)!, i === 0))}</ul>
-          {addBtn}
+          <div class="actions">{addBtn}</div>
         </>
       )}
 
@@ -264,30 +266,33 @@ function HistoryView() {
         {label} <ChevronDown />
       </button>
 
-      <div class="wl-card wl-summary">
-        <strong>
-          {items.length} {items.length === 1 ? 'payment' : 'payments'}
-        </strong>
-        {totals.map((t) => (
-          <div key={t.currency} class="wl-total">
-            <span>{money(t.spent, t.currency)}</span>
-            {t.homeEq !== null && t.currency !== home && <span class="muted">≈ {money(t.homeEq, home)}</span>}
-          </div>
-        ))}
-      </div>
+      {items.length > 0 && (
+        <div class="wl-card wl-summary">
+          <strong>
+            {items.length} {items.length === 1 ? 'payment' : 'payments'}
+          </strong>
+          {totals.map((t) => (
+            <div key={t.currency} class="wl-total">
+              <span>{money(t.spent, t.currency)}</span>
+              {t.homeEq !== null && t.currency !== home && <span class="muted">≈ {money(t.homeEq, home)}</span>}
+            </div>
+          ))}
+        </div>
+      )}
 
-      <div data-tour="history-list">
+      <div class="wl-history" data-tour="history-list">
         {items.length === 0 ? (
-          <div class="wl-card wl-empty">
-            <h2>No payments yet</h2>
-            <p class="muted">
-              {f.kind === 'all'
-                ? 'Payments you confirm with Paid on the Pay tab show up here.'
-                : 'Nothing recorded for this filter. Try All trips.'}
-            </p>
-          </div>
+          <EmptyState
+            icon={<EmptyWalletIcon />}
+            title="No payments yet"
+            text={
+              f.kind !== 'all' && history.length > 0
+                ? 'Nothing recorded for this trip yet. Try All trips.'
+                : 'Payments you mark as paid on the Pay tab show up here.'
+            }
+          />
         ) : (
-          <PaymentList items={items} showTrip={f.kind === 'all'} />
+          <PaymentList items={items} showTrip={f.kind === 'all'} hideEmpty />
         )}
       </div>
 

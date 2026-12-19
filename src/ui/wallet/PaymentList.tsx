@@ -12,6 +12,8 @@ import '../payments.css'
 interface Props {
   items: Payment[]
   showTrip: boolean
+  /** Render nothing when empty (the caller shows its own empty state). */
+  hideEmpty?: boolean
 }
 
 const ICON: Record<Category, () => preact.JSX.Element> = {
@@ -23,11 +25,11 @@ const ICON: Record<Category, () => preact.JSX.Element> = {
 }
 
 /** Payments as a day-grouped timeline; a row opens the payment sheet. Shared by Wallet > History and the trip detail. */
-export function PaymentList({ items, showTrip }: Props) {
+export function PaymentList({ items, showTrip, hideEmpty }: Props) {
   const { trips } = useAppState()
   const [openId, setOpenId] = useState<string | null>(null)
 
-  if (items.length === 0) return <p class="pay-empty">No payments yet</p>
+  if (items.length === 0) return hideEmpty ? null : <p class="pay-empty">No payments yet</p>
 
   const now = new Date()
   const tripName = (id: string | null) => (id === null ? 'No trip' : (trips.find((t) => t.id === id)?.name ?? 'No trip'))

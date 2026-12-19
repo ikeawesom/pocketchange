@@ -72,11 +72,6 @@
 .pay-confirm p {
   margin: 0;
 }
-.pay-footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-}
 
 /* Trip stats */
 .ts {

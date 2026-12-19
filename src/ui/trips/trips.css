@@ -1,48 +1,80 @@
-.trips-screen {
-  /* Fill the shell so the tab bar stays at the bottom when content is short. */
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+.trips-list {
   display: flex;
   flex-direction: column;
   gap: var(--s3);
-  padding: var(--s4);
 }
 
-.trips-card {
+/* Total-spent strip */
+.trips-total {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+}
+
+.trips-total-label {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.trips-total-fig {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.trips-total-meta {
+  margin-left: auto;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.trips-muted {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.trips-caps {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Hero card (list active trip + detail summary) */
+.trips-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--s2);
   padding: var(--s4);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  /* ticket perforation along the top */
-  background-image: radial-gradient(circle at 8px 0, var(--bg) 6px, transparent 6.5px);
-  background-size: 24px 12px;
-  background-repeat: repeat-x;
-  transition: box-shadow var(--t-fast) var(--ease);
-}
-
-.trips-card:hover {
-  box-shadow: var(--glow);
-}
-
-.trips-card-active {
-  border-color: var(--stamp);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
 }
 
 .trips-open {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s1);
-  min-height: 44px;
+  align-items: stretch;
+  gap: var(--s2);
+  width: 100%;
+  min-width: 0;
   padding: 0;
   text-align: left;
   background: none;
   border: 0;
   color: inherit;
+  border-radius: var(--r-sm);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+.trips-open:hover {
+  box-shadow: var(--glow);
 }
 
 .trips-open:focus-visible {
@@ -50,96 +82,188 @@
   outline-offset: 2px;
 }
 
-.trips-head {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  width: 100%;
-}
-
-.trips-name {
+.trips-hero-name {
+  padding-right: 44px;
+  overflow: hidden;
   font-family: var(--font-head);
-  font-size: 1.125rem;
+  font-size: 1.375rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.trips-stamp {
-  display: inline-block;
-  padding: 2px var(--s2);
-  border: 2px solid var(--stamp);
-  border-radius: var(--r-sm);
-  color: var(--stamp);
-  font-family: var(--font-head);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transform: rotate(-3deg);
+.trips-hero-radio {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
 }
 
-.trips-dates,
-.trips-codes,
-.trips-count,
-.trips-muted {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-}
-
-.trips-meta {
+.trips-pills {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.trips-pill {
+  padding: 1px var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.trips-figure-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--s3);
-  margin: 0;
 }
 
-.trips-dates {
-  padding: 2px var(--s2);
-  border: 1px dashed var(--perf);
-  border-radius: var(--r-sm);
+.trips-figure {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
-.trips-totals,
-.trips-pay-list {
+.trips-hero-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s1);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+}
+
+.trips-top {
   display: flex;
   flex-direction: column;
-  gap: var(--s1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 2px;
+  min-width: 0;
 }
 
-.trips-total-main {
+.trips-top-val {
+  font-weight: 600;
+}
+
+.trips-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 36px;
+  flex: none;
+}
+
+.trips-bar {
+  width: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+
+.trips-bar.is-on {
+  background: var(--accent);
+}
+
+/* Radio: 44px hit area around the shared .radio ring */
+.trips-radio {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+
+.trips-radio:hover {
+  box-shadow: var(--glow);
+}
+
+.trips-radio:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.trips-radio[aria-checked='true'] .radio {
+  border-color: var(--accent);
+}
+
+.trips-radio[aria-checked='true'] .radio::after {
+  transform: scale(1);
+}
+
+/* Compact rows */
+.trips-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 64px;
+  padding: var(--s3) var(--s2) var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.trips-row-open {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.trips-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trips-row-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.trips-row-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trips-row-spent {
+  flex: none;
   font-family: var(--font-mono);
   font-weight: 600;
 }
 
-.trips-total-eq {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+/* Detail summary */
+.trips-summary {
+  padding-top: var(--s2);
 }
 
-.trips-total-sum {
-  padding-top: var(--s1);
-  border-top: 1px dashed var(--perf);
-}
-
-.trips-set {
-  align-self: flex-start;
+.trips-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: calc(var(--s2) * -1);
 }
 
 .trips-sub {
   margin: 0;
   font-family: var(--font-head);
   font-size: 1rem;
-}
-
-.trips-empty {
-  margin: 0;
-  color: var(--muted);
 }
 
 .trips-confirm {
@@ -160,10 +284,6 @@
   text-align: center;
 }
 
-.trips-spent {
-  flex: none;
-}
-
 .trips-dates-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -177,10 +297,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trips-card {
+  .trips-open,
+  .trips-radio {
     transition: opacity var(--t-fast) var(--ease);
-  }
-  .trips-stamp {
-    transform: none;
   }
 }

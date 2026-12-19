@@ -3,7 +3,7 @@ import type { Currency } from '../../data/schema.ts'
 import type { Wallet } from '../../engine/types.ts'
 import { money } from '../../lib/money.ts'
 import { addToWallet, emptyWallet, parseExchanged, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
-import { Sheet } from '../Sheet.tsx'
+import { Sheet, useSheetClose } from '../Sheet.tsx'
 import { CountRows } from '../Stepper.tsx'
 import './wallet.css'
 
@@ -18,6 +18,20 @@ interface Props {
   onClose: () => void
 }
 
+function TopUpFooter({ canSave, onSave }: { canSave: boolean; onSave: () => void }) {
+  const close = useSheetClose()
+  return (
+    <div class="actions">
+      <button type="button" class="btn" onClick={() => close()}>
+        Cancel
+      </button>
+      <button type="button" class="btn btn-primary" disabled={!canSave} onClick={() => close(onSave)}>
+        Save
+      </button>
+    </div>
+  )
+}
+
 /** Add freshly exchanged notes onto a held wallet: only the new notes are shown and adjusted. */
 export function TopUpSheet({ currency, home, rate, wallet, today, onSave, onClose }: Props) {
   const [amount, setAmount] = useState('')
@@ -26,16 +40,7 @@ export function TopUpSheet({ currency, home, rate, wallet, today, onSave, onClos
   const added = total(extra, currency)
   const merged = addToWallet(wallet, extra, today)
 
-  const footer = (
-    <div class="row">
-      <button type="button" class="btn btn-primary" disabled={added === 0} onClick={() => onSave(merged)}>
-        Save
-      </button>
-      <button type="button" class="btn" onClick={onClose}>
-        Cancel
-      </button>
-    </div>
-  )
+  const footer = <TopUpFooter canSave={added > 0} onSave={() => onSave(merged)} />
 
   return (
     <Sheet id="wallet-topup" title={`Top up ${currency.code}`} onClose={onClose} footer={footer}>

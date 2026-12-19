@@ -36,7 +36,7 @@ export function GuideSheet({ currency, onClose }: Props) {
           </button>
         </div>
       )}
-      {currency.noteFormatHint && <p class="guide-hint">{currency.noteFormatHint}</p>}
+      {currency.noteFormatHint && <p class="fineprint">{currency.noteFormatHint}</p>}
 
       <ul class="guide-list">
         {currency.denominations.map((d) => (

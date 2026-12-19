@@ -1,6 +1,12 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef } from 'preact/hooks'
+import { createContext } from 'preact'
+import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Close } from './Icons.tsx'
+import { createSheetCloser } from './exit.ts'
+
+/** Animated close for anything inside a Sheet: `useSheetClose()(after?)`; outside a Sheet it just runs `after`. */
+const SheetCloseContext = createContext<(after?: () => void) => void>((after) => after?.())
+export const useSheetClose = () => useContext(SheetCloseContext)
 
 interface Props {
   id: string
@@ -20,6 +26,12 @@ const FOCUSABLE =
 /** Bottom sheet: modal dialog, Esc closes, Tab trapped, focus returns to the opener. */
 export function Sheet({ id, title, onClose, full, footer, tourId, children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  const [closing, setClosing] = useState(false)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  const closer = useMemo(() => createSheetCloser(() => () => closeRef.current(), () => setClosing(true)), [])
+  useEffect(() => closer.dispose, [closer])
+  const requestClose = closer.request
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
@@ -29,17 +41,15 @@ export function Sheet({ id, title, onClose, full, footer, tourId, children }: Pr
 
   // Esc closes even when focus has fallen out of the sheet (a tap on plain
   // text moves focus to <body> on mobile browsers).
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.preventDefault()
-      closeRef.current()
+      requestClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [requestClose])
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'Tab' || !ref.current) return
@@ -61,9 +71,10 @@ export function Sheet({ id, title, onClose, full, footer, tourId, children }: Pr
   }
 
   return (
-    <div class="sheet-backdrop" onClick={onClose}>
+    <SheetCloseContext.Provider value={requestClose}>
+    <div class={closing ? 'sheet-backdrop is-closing' : 'sheet-backdrop'} onClick={() => requestClose()}>
       <div
-        class={full ? 'sheet sheet-full' : 'sheet'}
+        class={`${full ? 'sheet sheet-full' : 'sheet'}${closing ? ' is-closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
@@ -77,7 +88,7 @@ export function Sheet({ id, title, onClose, full, footer, tourId, children }: Pr
           <h2 id={`${id}-title`} class="sheet-title">
             {title}
           </h2>
-          <button type="button" class="icon-btn" aria-label={`Close ${title}`} onClick={onClose}>
+          <button type="button" class="icon-btn" aria-label={`Close ${title}`} onClick={() => requestClose()}>
             <Close />
           </button>
         </div>
@@ -85,5 +96,6 @@ export function Sheet({ id, title, onClose, full, footer, tourId, children }: Pr
         {footer && <div class="sheet-foot">{footer}</div>}
       </div>
     </div>
+    </SheetCloseContext.Provider>
   )
 }

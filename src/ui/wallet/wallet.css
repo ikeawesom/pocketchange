@@ -1,15 +1,4 @@
 /* Wallet tab (R5). Scoped under .wl-* ; tokens only. */
-.wl-screen {
-  /* Fill the shell so the tab bar stays at the bottom when content is short. */
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  padding: 0 var(--s4) var(--s6);
-}
-
 .wl-cards,
 .wl-pay-rows {
   list-style: none;
@@ -84,17 +73,6 @@
   gap: var(--s2);
 }
 
-.wl-empty h2 {
-  margin: 0;
-  font-family: var(--font-head);
-  font-size: 1.125rem;
-}
-
-.wl-empty p {
-  margin: 0;
-}
-
-.wl-add,
 .wl-filter {
   align-self: flex-start;
   min-height: 44px;
@@ -107,4 +85,11 @@
 .wl-card-actions {
   display: flex;
   gap: var(--s2);
+}
+
+/* History list wrapper: grows so an empty state centres in the free space like other tabs. */
+.wl-history {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }

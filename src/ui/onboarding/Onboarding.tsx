@@ -5,6 +5,7 @@ import { suggestName, TRIP_NAME_MAX } from '../../trips/trips.ts'
 import { rateFor } from '../../rates/rates.ts'
 import { useAppRates, useAppState } from '../../state/AppState.tsx'
 import { emptyWallet, isoDay, parseExchanged, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
+import { FieldError } from '../FieldError.tsx'
 import { CountRows } from '../Stepper.tsx'
 import './onboarding.css'
 
@@ -118,9 +119,11 @@ export function Onboarding({ payCode, onDone }: Props) {
                 ))}
               </select>
             </label>
-            <button type="button" class="btn btn-primary btn-block" onClick={() => go(2)}>
-              Next
-            </button>
+            <div class="actions">
+              <button type="button" class="btn btn-primary" onClick={() => go(2)}>
+                Next
+              </button>
+            </div>
           </>
         )}
 
@@ -134,6 +137,7 @@ export function Onboarding({ payCode, onDone }: Props) {
                 type="text"
                 maxLength={TRIP_NAME_MAX}
                 autoComplete="off"
+                aria-invalid={error ? 'true' : undefined}
                 value={tripName}
                 disabled={tripMade !== null}
                 onInput={(e) => setTripName((e.currentTarget as HTMLInputElement).value)}
@@ -149,17 +153,13 @@ export function Onboarding({ payCode, onDone }: Props) {
                 <input class="input" type="date" value={end} disabled={tripMade !== null} onInput={(e) => setEnd((e.currentTarget as HTMLInputElement).value)} />
               </label>
             </div>
-            {error && (
-              <p class="field-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div class="row">
-              <button type="button" class="btn btn-primary btn-block" onClick={makeTrip}>
-                {tripMade !== null ? 'Next' : 'Create trip'}
-              </button>
-              <button type="button" class="btn btn-ghost" onClick={() => go(3)}>
+            {error && <FieldError>{error}</FieldError>}
+            <div class="actions">
+              <button type="button" class="btn" onClick={() => go(3)}>
                 Not now
+              </button>
+              <button type="button" class="btn btn-primary" onClick={makeTrip}>
+                {tripMade !== null ? 'Next' : 'Create trip'}
               </button>
             </div>
           </>
@@ -208,12 +208,12 @@ export function Onboarding({ payCode, onDone }: Props) {
               )}
               <CountRows currency={cash} counts={draft.counts} onChange={(v, c) => setDraft(setCount(draft, v, c))} />
             </div>
-            <div class="row onb-foot">
-              <button type="button" class="btn btn-primary btn-block" disabled={draftTotal === 0} onClick={saveCash}>
-                Save cash{draftTotal > 0 ? ` - ${money(draftTotal, cashCode)}` : ''}
-              </button>
-              <button type="button" class="btn btn-ghost" onClick={() => go(4)}>
+            <div class="actions onb-foot">
+              <button type="button" class="btn" onClick={() => go(4)}>
                 Not now
+              </button>
+              <button type="button" class="btn btn-primary" disabled={draftTotal === 0} onClick={saveCash}>
+                Save cash{draftTotal > 0 ? ` - ${money(draftTotal, cashCode)}` : ''}
               </button>
             </div>
           </>
@@ -233,9 +233,11 @@ export function Onboarding({ payCode, onDone }: Props) {
               </dl>
             </section>
             <p class="fineprint">Change any of this later in Trips, Wallet and Settings.</p>
-            <button type="button" class="btn btn-primary btn-block" onClick={onDone}>
-              Start
-            </button>
+            <div class="actions">
+              <button type="button" class="btn btn-primary" onClick={onDone}>
+                Start
+              </button>
+            </div>
           </>
         )}
       </div>
