@@ -1,6 +1,4 @@
 import { render } from 'preact'
-import '@fontsource/space-grotesk/latin-500.css'
-import '@fontsource/space-grotesk/latin-700.css'
 import '@fontsource/dm-sans/latin-400.css'
 import '@fontsource/dm-sans/latin-500.css'
 import '@fontsource/dm-sans/latin-700.css'

@@ -1,0 +1,152 @@
+/* Payment timeline rows, payment sheet and trip stats. Timeline primitives (.tl-*) live in index.css. */
+.pay-list {
+  display: flex;
+  flex-direction: column;
+}
+.pay-empty {
+  margin: 0;
+  color: var(--muted);
+}
+.pay-ic {
+  font-family: var(--font-mono);
+}
+
+.pay-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.pay-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s2) var(--s4);
+  margin: 0;
+}
+.pay-facts dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.pay-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.pay-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.pay-chips-label {
+  min-width: 4.5rem;
+}
+.pay-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.pay-cat {
+  min-height: 44px;
+  padding: 0 var(--s3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  font: inherit;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+.pay-cat:hover {
+  box-shadow: var(--glow);
+}
+.pay-cat[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.pay-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.pay-confirm p {
+  margin: 0;
+}
+.pay-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+/* Trip stats */
+.ts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.ts-readout {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+}
+.ts-scroll {
+  overflow-x: auto;
+  padding-bottom: var(--s1);
+}
+.ts-chart {
+  display: block;
+  height: 160px;
+}
+.ts-bar {
+  fill: var(--accent);
+  opacity: 0.55;
+  cursor: pointer;
+}
+.ts-bar[data-on='true'] {
+  opacity: 1;
+}
+.ts-bar:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.ts-axis {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-anchor: middle;
+}
+.ts-cats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-cat-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s1);
+}
+.ts-track {
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.ts-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-pill);
+}
+.ts-note {
+  margin: 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

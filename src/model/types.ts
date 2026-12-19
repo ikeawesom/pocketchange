@@ -26,6 +26,17 @@ export interface PaymentRate {
   asOf: number
 }
 
+/** Fixed payment categories (DECISIONS 19). A payment without one counts as 'other' in stats. */
+export const CATEGORIES = ['food', 'transport', 'shopping', 'stay', 'other'] as const
+export type Category = (typeof CATEGORIES)[number]
+export const CATEGORY_LABEL: Record<Category, string> = {
+  food: 'Food',
+  transport: 'Transport',
+  shopping: 'Shopping',
+  stay: 'Stay',
+  other: 'Other',
+}
+
 export interface Payment {
   id: string
   /** Epoch ms. */
@@ -44,6 +55,8 @@ export interface Payment {
   override: boolean
   /** Optional note, trimmed, max 40 chars. */
   note?: string
+  /** Optional category; absent = 'other' in stats. */
+  category?: Category
   /** null when no rate was available (home == currency counts as perHome 1). */
   rate: PaymentRate | null
 }

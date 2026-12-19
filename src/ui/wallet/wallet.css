@@ -7,13 +7,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--s3);
-  padding: var(--s4) var(--s4) var(--s6);
-}
-
-.wl-title {
-  margin: 0;
-  font-family: var(--font-head);
-  font-size: 1.5rem;
+  padding: 0 var(--s4) var(--s6);
 }
 
 .wl-cards,
@@ -106,112 +100,8 @@
   min-height: 44px;
 }
 
-.wl-tip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-  padding: var(--s2) var(--s3);
-  background: var(--surface-2);
-  border-radius: var(--r-md);
-  font-size: 0.875rem;
-}
-
-.wl-tip p {
-  margin: 0;
-}
-
 .wl-summary strong {
   font-family: var(--font-head);
-}
-
-.wl-day-h {
-  margin: 0 0 var(--s2);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.wl-pay-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-}
-
-.wl-pay {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  padding: var(--s3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  transition: transform var(--t-med) var(--ease-out), opacity var(--t-med) var(--ease-out);
-}
-
-/* Collapse-out on undo: transform + opacity only. */
-.wl-pay-out {
-  opacity: 0;
-  transform: scale(0.96);
-}
-
-.wl-pay-top {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s3);
-}
-
-.wl-pay-main,
-.wl-pay-side {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.wl-pay-side {
-  align-items: flex-end;
-}
-
-.wl-pay-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.wl-pay-meta {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.wl-pay-price {
-  font-family: var(--font-mono);
-}
-
-.wl-tag {
-  padding: 2px var(--s2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.wl-tag-own {
-  color: var(--stamp);
-  border-color: var(--stamp);
-}
-
-.wl-undo {
-  align-self: flex-start;
-  min-height: 44px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wl-pay-out {
-    transform: none;
-  }
 }
 
 .wl-card-actions {

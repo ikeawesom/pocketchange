@@ -107,10 +107,10 @@ export function Onboarding({ payCode, onDone }: Props) {
 
         {step === 1 && (
           <>
-            <p class="muted">Prices abroad are shown in your home currency too.</p>
+            <p class="fineprint">Prices abroad are shown in your home currency too.</p>
             <label class="field">
               <span class="field-label">Home currency</span>
-              <select class="select" value={app.home} onChange={(e) => app.setHome((e.currentTarget as HTMLSelectElement).value)}>
+              <select class="input" value={app.home} onChange={(e) => app.setHome((e.currentTarget as HTMLSelectElement).value)}>
                 {ALL_CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code} - {c.name}
@@ -118,7 +118,7 @@ export function Onboarding({ payCode, onDone }: Props) {
                 ))}
               </select>
             </label>
-            <button type="button" class="btn btn-primary" onClick={() => go(2)}>
+            <button type="button" class="btn btn-primary btn-block" onClick={() => go(2)}>
               Next
             </button>
           </>
@@ -126,11 +126,11 @@ export function Onboarding({ payCode, onDone }: Props) {
 
         {step === 2 && (
           <>
-            <p class="muted">A trip keeps its payments together. Optional - you can add one later in Trips.</p>
+            <p class="fineprint">A trip keeps its payments together. Optional - you can add one later in Trips.</p>
             <label class="field">
               <span class="field-label">Trip name</span>
               <input
-                class="search"
+                class="input"
                 type="text"
                 maxLength={TRIP_NAME_MAX}
                 autoComplete="off"
@@ -142,11 +142,11 @@ export function Onboarding({ payCode, onDone }: Props) {
             <div class="onb-dates">
               <label class="field">
                 <span class="field-label">Start (optional)</span>
-                <input class="search" type="date" value={start} disabled={tripMade !== null} onInput={(e) => setStart((e.currentTarget as HTMLInputElement).value)} />
+                <input class="input" type="date" value={start} disabled={tripMade !== null} onInput={(e) => setStart((e.currentTarget as HTMLInputElement).value)} />
               </label>
               <label class="field">
                 <span class="field-label">End (optional)</span>
-                <input class="search" type="date" value={end} disabled={tripMade !== null} onInput={(e) => setEnd((e.currentTarget as HTMLInputElement).value)} />
+                <input class="input" type="date" value={end} disabled={tripMade !== null} onInput={(e) => setEnd((e.currentTarget as HTMLInputElement).value)} />
               </label>
             </div>
             {error && (
@@ -155,7 +155,7 @@ export function Onboarding({ payCode, onDone }: Props) {
               </p>
             )}
             <div class="row">
-              <button type="button" class="btn btn-primary" onClick={makeTrip}>
+              <button type="button" class="btn btn-primary btn-block" onClick={makeTrip}>
                 {tripMade !== null ? 'Next' : 'Create trip'}
               </button>
               <button type="button" class="btn btn-ghost" onClick={() => go(3)}>
@@ -168,11 +168,11 @@ export function Onboarding({ payCode, onDone }: Props) {
         {step === 3 && (
           <>
             <div class="onb-scroll">
-              <p class="muted">Tell the app which notes and coins you carry, and it will only suggest what you can hand over.</p>
+              <p class="fineprint">Tell the app which notes and coins you carry, and it will only suggest what you can hand over.</p>
               <label class="field">
                 <span class="field-label">Currency</span>
                 <select
-                  class="select"
+                  class="input"
                   value={cashCode}
                   onChange={(e) => {
                     setCashCode((e.currentTarget as HTMLSelectElement).value)
@@ -191,7 +191,7 @@ export function Onboarding({ payCode, onDone }: Props) {
                 <label class="field">
                   <span class="field-label">{app.home} you exchanged (optional)</span>
                   <input
-                    class="search"
+                    class="input"
                     type="text"
                     inputMode="decimal"
                     autoComplete="off"
@@ -209,7 +209,7 @@ export function Onboarding({ payCode, onDone }: Props) {
               <CountRows currency={cash} counts={draft.counts} onChange={(v, c) => setDraft(setCount(draft, v, c))} />
             </div>
             <div class="row onb-foot">
-              <button type="button" class="btn btn-primary" disabled={draftTotal === 0} onClick={saveCash}>
+              <button type="button" class="btn btn-primary btn-block" disabled={draftTotal === 0} onClick={saveCash}>
                 Save cash{draftTotal > 0 ? ` - ${money(draftTotal, cashCode)}` : ''}
               </button>
               <button type="button" class="btn btn-ghost" onClick={() => go(4)}>
@@ -232,8 +232,8 @@ export function Onboarding({ payCode, onDone }: Props) {
                 <dd>{saved && saved.minor > 0 ? money(saved.minor, saved.code) : 'Not tracking cash'}</dd>
               </dl>
             </section>
-            <p class="muted">Change any of this later in Trips, Wallet and Settings.</p>
-            <button type="button" class="btn btn-primary" onClick={onDone}>
+            <p class="fineprint">Change any of this later in Trips, Wallet and Settings.</p>
+            <button type="button" class="btn btn-primary btn-block" onClick={onDone}>
               Start
             </button>
           </>

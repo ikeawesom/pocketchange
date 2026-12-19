@@ -1,3 +1,4 @@
+import { navigate } from '../lib/router.ts'
 import { money } from '../lib/money.ts'
 import type { Currency } from '../data/schema.ts'
 import type { Pick } from '../engine/custom.ts'
@@ -16,11 +17,16 @@ interface Props {
 }
 
 /** "My own": -/+ steppers for the denominations the wallet holds, capped at the held count. */
+const goWallet = (e: Event) => {
+  e.preventDefault()
+  navigate('#/wallet/holding')
+}
+
 export function CustomPicker({ currency, wallet, pick, due, total, onChange }: Props) {
   if (!wallet) {
     return (
       <p class="custom-hint">
-        My own needs your cash. <a href="#/wallet/holding">Add what you carry in Wallet</a> to pick notes and coins.
+        My own needs your cash. <a href="#/wallet/holding" onClick={goWallet}>Add what you carry in Wallet</a> to pick notes and coins.
       </p>
     )
   }
@@ -30,7 +36,7 @@ export function CustomPicker({ currency, wallet, pick, due, total, onChange }: P
   if (held.length === 0) {
     return (
       <p class="custom-hint">
-        Your {currency.code} wallet is empty. <a href="#/wallet/holding">Add cash in Wallet</a> to pick notes and coins.
+        Your {currency.code} wallet is empty. <a href="#/wallet/holding" onClick={goWallet}>Add cash in Wallet</a> to pick notes and coins.
       </p>
     )
   }

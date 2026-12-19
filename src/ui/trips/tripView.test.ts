@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatTripDates, sortTripsNewestFirst, sumHomeEq } from './tripView.ts'
+import type { Payment } from '../../model/types.ts'
+import { categoryTotals, dailyBuckets, formatTripDates, sortTripsNewestFirst, sumHomeEq } from './tripView.ts'
 
 describe('formatTripDates', () => {
   it('formats ranges', () => {
@@ -21,5 +22,55 @@ describe('helpers', () => {
   it('sums home equivalents, null if any missing', () => {
     expect(sumHomeEq([{ currency: 'A', spent: 1, count: 1, homeEq: 5 }, { currency: 'B', spent: 1, count: 1, homeEq: 7 }])).toBe(12)
     expect(sumHomeEq([{ currency: 'A', spent: 1, count: 1, homeEq: 5 }, { currency: 'B', spent: 1, count: 1, homeEq: null }])).toBeNull()
+  })
+})
+
+const exp = (c: string) => (c === 'JPY' ? 0 : 2)
+const pay = (o: Partial<Payment>): Payment => ({
+  id: 'x', at: Date.UTC(2026, 11, 10, 12), tripId: null, currency: 'SGD', price: 1000, pay: 1000, changeTotal: 0,
+  handOver: [], change: [], override: false, rate: null, ...o,
+})
+
+describe('dailyBuckets', () => {
+  it('fills empty days and flags unrated payments', () => {
+    const items = [
+      pay({ at: Date.UTC(2026, 11, 10, 12), price: 500 }),
+      pay({ at: Date.UTC(2026, 11, 12, 12), price: 700 }),
+      pay({ at: Date.UTC(2026, 11, 12, 13), currency: 'JPY', price: 300 }),
+    ]
+    const r = dailyBuckets(items, 'SGD', exp, {}, 0)
+    expect(r.days).toEqual([
+      { day: '2026-12-10', total: 500 },
+      { day: '2026-12-11', total: 0 },
+      { day: '2026-12-12', total: 700 },
+    ])
+    expect(r.excluded).toBe(1)
+  })
+  it('converts at the stored rate and widens to trip dates', () => {
+    const rate = { home: 'SGD', perHome: 100, asOf: 0 }
+    const r = dailyBuckets([pay({ currency: 'JPY', price: 1000, rate })], 'SGD', exp, { start: '2026-12-09', end: '2026-12-11' }, 0)
+    expect(r.days.map((d) => d.day)).toEqual(['2026-12-09', '2026-12-10', '2026-12-11'])
+    expect(r.days[1].total).toBe(1000)
+  })
+  it('is empty without payments or range', () => {
+    expect(dailyBuckets([], 'SGD', exp).days).toEqual([])
+  })
+})
+
+describe('categoryTotals', () => {
+  it('treats legacy no-category as other, sorts, excludes unrated', () => {
+    const items = [
+      pay({ price: 300 }),
+      pay({ price: 900, category: 'food' }),
+      pay({ price: 100, category: 'other' }),
+      pay({ price: 5, currency: 'JPY' }),
+    ]
+    const r = categoryTotals(items, 'SGD', exp)
+    expect(r.rows).toEqual([
+      { category: 'food', total: 900, share: 69 },
+      { category: 'other', total: 400, share: 31 },
+    ])
+    expect(r.total).toBe(1300)
+    expect(r.excluded).toBe(1)
   })
 })

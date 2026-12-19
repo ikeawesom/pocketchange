@@ -34,6 +34,7 @@ export function buildPayment(input: PaidInput, ctx: PaidContext): Payment {
     rate: ctx.rate,
   }
   if (input.note !== undefined) p.note = input.note
+  if (input.category !== undefined) p.category = input.category
   return p
 }
 

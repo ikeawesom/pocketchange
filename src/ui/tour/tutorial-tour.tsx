@@ -34,7 +34,7 @@ export function visibleSteps(steps: TourStep[]): TourStep[] {
  * A guided tour: a dimmer with a spotlight cut around the step's `data-tour` target and a
  * card beside it. Escape skips (counts as finishing). Mount it only once targets are laid out.
  * Screens scroll inside `.main`, not the window, so targets are brought into view with
- * scrollIntoView rather than window.scrollTo; the Pay topbar is not sticky (offset 0).
+ * scrollIntoView rather than window.scrollTo; the shared title bar sits above `.main`.
  */
 export function TutorialTour({ steps, onFinish }: { steps: TourStep[]; onFinish: () => void }) {
   const [index, setIndex] = useState(0)

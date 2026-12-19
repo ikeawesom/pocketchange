@@ -212,7 +212,7 @@ export function PayScreen(p: Props) {
       />
 
       {collapsed && (
-        <div class="pay-bar">
+        <div class="pay-bar" data-tour="pay-done">
           <button
             type="button"
             class={`pay-bar-edit${paidShown ? '' : ' pay-bar-edit-wide'}`}

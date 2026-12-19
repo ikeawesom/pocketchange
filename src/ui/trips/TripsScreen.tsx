@@ -1,5 +1,4 @@
-import { PaymentList } from '../wallet/PaymentList.tsx'
-// Trips tab: list, new/edit sheet and trip detail. Navigates via location.hash.
+// Trips tab: list, new/edit sheet and trip detail. Navigates via navigate().
 import { useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../../data/index.ts'
 import { useAppState } from '../../state/AppState.tsx'
@@ -7,13 +6,16 @@ import { isString, readJSON } from '../../lib/storage.ts'
 import { money } from '../../lib/money.ts'
 import type { CurrencyTotal, Trip } from '../../model/types.ts'
 import { suggestName, tripTotals, TRIP_NAME_MAX } from '../../trips/trips.ts'
+import { navigate } from '../../lib/router.ts'
+import { AppBar } from '../AppBar.tsx'
+import { Edit, PlusIcon, Trash } from '../Icons.tsx'
 import { Sheet } from '../Sheet.tsx'
+import { PaymentList } from '../wallet/PaymentList.tsx'
+import { TripStats } from './TripStats.tsx'
 import { formatTripDates, paymentsFor, sortTripsNewestFirst, sumHomeEq } from './tripView.ts'
 import './trips.css'
 
-const go = (path: string) => {
-  location.hash = path
-}
+const go = (path: string) => navigate(path)
 
 function useTotals(tripId: string | null): CurrencyTotal[] {
   const { history, home } = useAppState()
@@ -24,7 +26,7 @@ function useTotals(tripId: string | null): CurrencyTotal[] {
 
 function Totals({ totals }: { totals: CurrencyTotal[] }) {
   const { home } = useAppState()
-  if (totals.length === 0) return <p class="trips-muted">No payments yet.</p>
+  if (totals.length === 0) return <p class="trips-muted">No payments yet</p>
   const eq = sumHomeEq(totals)
   return (
     <ul class="trips-totals">
@@ -58,9 +60,11 @@ function TripCard({ trip, active, tourKey }: { trip: Trip | null; active: boolea
         </span>
         {dates && <span class="trips-dates">{dates}</span>}
         {trip && trip.currencies.length > 0 && <span class="trips-codes">{trip.currencies.join(' · ')}</span>}
-        <span class="trips-count">
-          {count} {count === 1 ? 'payment' : 'payments'}
-        </span>
+        {count > 0 && (
+          <span class="trips-count">
+            {count} {count === 1 ? 'payment' : 'payments'}
+          </span>
+        )}
       </button>
       <Totals totals={totals} />
       {!active && (
@@ -102,28 +106,36 @@ function TripSheet({ trip, onClose }: { trip: Trip | null; onClose: () => void }
   }
 
   return (
-    <Sheet id="trip-sheet" title={trip ? 'Edit trip' : 'New trip'} onClose={onClose}>
-      <form class="trips-form" onSubmit={submit}>
+    <Sheet
+      id="trip-sheet"
+      title={trip ? 'Edit trip' : 'New trip'}
+      onClose={onClose}
+      footer={
+        <button type="submit" form="trip-form" class="btn btn-primary btn-block">
+          {trip ? 'Save' : 'Create'}
+        </button>
+      }
+    >
+      <form id="trip-form" class="trips-form" onSubmit={submit}>
         <label class="field">
           <span class="field-label">Name</span>
-          <input class="trips-input" type="text" value={name} maxLength={TRIP_NAME_MAX} required onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+          <input class="input" type="text" value={name} maxLength={TRIP_NAME_MAX} required onInput={(e) => setName((e.target as HTMLInputElement).value)} />
         </label>
-        <label class="field">
-          <span class="field-label">Start date (optional)</span>
-          <input class="trips-input" type="date" value={start} onInput={(e) => setStart((e.target as HTMLInputElement).value)} />
-        </label>
-        <label class="field">
-          <span class="field-label">End date (optional)</span>
-          <input class="trips-input" type="date" value={end} onInput={(e) => setEnd((e.target as HTMLInputElement).value)} />
-        </label>
+        <div class="trips-dates-grid">
+          <label class="field">
+            <span class="field-label">Start date (optional)</span>
+            <input class="input" type="date" value={start} onInput={(e) => setStart((e.target as HTMLInputElement).value)} />
+          </label>
+          <label class="field">
+            <span class="field-label">End date (optional)</span>
+            <input class="input" type="date" value={end} onInput={(e) => setEnd((e.target as HTMLInputElement).value)} />
+          </label>
+        </div>
         {error && (
           <p class="field-error" role="alert">
             {error}
           </p>
         )}
-        <button type="submit" class="btn btn-primary btn-block">
-          {trip ? 'Save' : 'Create'}
-        </button>
       </form>
     </Sheet>
   )
@@ -144,38 +156,40 @@ function Detail({ tripId }: { tripId: string }) {
   const active = app.activeTrip === (trip?.id ?? null)
   const items = paymentsFor(app.history, trip?.id ?? null)
 
+  const homeTotal = totals.reduce((n, t) => n + (t.homeEq ?? 0), 0)
+  const partial = totals.some((t) => t.homeEq === null)
+  const dates = trip ? formatTripDates(trip.start, trip.end) : ''
+
   return (
     <main class="trips-screen">
-      <div class="trips-bar">
-        <button type="button" class="icon-btn" aria-label="Back" onClick={() => go('#/trips')}>
-          ‹
-        </button>
-        <h1 class="trips-title">{trip?.name ?? 'No trip'}</h1>
-        {active && <span class="trips-stamp">Active</span>}
-      </div>
-      {trip && (
+      <AppBar
+        title={trip?.name ?? 'No trip'}
+        onBack={() => go('#/trips')}
+        right={
+          trip && (
+            <>
+              <button type="button" class="icon-btn" aria-label="Edit trip" onClick={() => setEditing(true)}>
+                <Edit />
+              </button>
+              <button type="button" class="icon-btn" aria-label="Delete trip" onClick={() => setConfirming(true)}>
+                <Trash />
+              </button>
+            </>
+          )
+        }
+      />
+      {(dates || (trip && trip.currencies.length > 0) || active) && (
         <p class="trips-meta">
-          {formatTripDates(trip.start, trip.end) && <span class="trips-dates">{formatTripDates(trip.start, trip.end)}</span>}
-          {trip.currencies.length > 0 && <span class="trips-codes">{trip.currencies.join(' · ')}</span>}
+          {active && <span class="trips-stamp">Active</span>}
+          {dates && <span class="trips-dates">{dates}</span>}
+          {trip && trip.currencies.length > 0 && <span class="trips-codes">{trip.currencies.join(' · ')}</span>}
         </p>
       )}
-      <div class="row trips-actions">
-        {!active && (
-          <button type="button" class="btn" onClick={() => app.setActiveTrip(trip?.id ?? null)}>
-            Set active
-          </button>
-        )}
-        {trip && (
-          <>
-            <button type="button" class="btn" onClick={() => setEditing(true)}>
-              Edit
-            </button>
-            <button type="button" class="btn btn-danger" onClick={() => setConfirming(true)}>
-              Delete
-            </button>
-          </>
-        )}
-      </div>
+      {!active && (
+        <button type="button" class="btn trips-set" onClick={() => app.setActiveTrip(trip?.id ?? null)}>
+          Set active
+        </button>
+      )}
       {confirming && trip && (
         <div class="trips-confirm" role="alertdialog" aria-label="Confirm delete">
           <p>Delete this trip? Its payments move to No trip. Your cash is not changed.</p>
@@ -189,15 +203,20 @@ function Detail({ tripId }: { tripId: string }) {
           </div>
         </div>
       )}
-      <section class="trips-card">
-        <h2 class="trips-sub">Spent</h2>
-        <Totals totals={totals} />
+      <section class="receipt trips-spent" aria-label="Spent">
+        <span class="caps">Spent</span>
+        <div class="big-figure">{money(homeTotal, app.home)}</div>
+        {partial && <p class="fineprint">Some payments have no exchange rate and are not included.</p>}
       </section>
-      <a class="trips-promo" href="https://howmuch.ikelim.dev" target="_blank" rel="noopener">
-        Splitting costs with friends? Try HowMuch
-      </a>
+      {items.length > 0 && <TripStats items={items} home={app.home} start={trip?.start} end={trip?.end} />}
       <h2 class="trips-sub">Payments</h2>
       <PaymentList items={items} showTrip={false} />
+      <p class="fineprint trips-promo">
+        Splitting costs with friends? Try{' '}
+        <a href="https://howmuch.ikelim.dev" target="_blank" rel="noopener">
+          HowMuch
+        </a>
+      </p>
       {editing && trip && <TripSheet trip={trip} onClose={() => setEditing(false)} />}
     </main>
   )
@@ -215,12 +234,14 @@ export function TripsScreen({ tripId }: { tripId: string | null }) {
 
   return (
     <main class="trips-screen">
-      <div class="trips-bar">
-        <h1 class="trips-title">Trips</h1>
-        <button type="button" class="btn btn-primary" data-tour="trips-new" onClick={() => setCreating(true)}>
-          + New trip
-        </button>
-      </div>
+      <AppBar
+        title="Trips"
+        right={
+          <button type="button" class="icon-btn" aria-label="New trip" data-tour="trips-new" onClick={() => setCreating(true)}>
+            <PlusIcon />
+          </button>
+        }
+      />
       {app.trips.length === 0 && noTripCount === 0 && (
         <p class="trips-empty">Planning a trip? Create one to keep its spending together.</p>
       )}

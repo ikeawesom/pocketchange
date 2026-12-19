@@ -3,7 +3,7 @@ import { createContext, type ComponentChildren } from 'preact'
 import { useCallback, useContext, useMemo, useRef, useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../data/index.ts'
 import type { Wallet } from '../engine/types.ts'
-import { sanitizeHistory, undoPayment } from '../history/history.ts'
+import { editPayment as editHistory, sanitizeHistory, undoPayment } from '../history/history.ts'
 import { clearAllData, parseBackup, writeAllData } from '../lib/backup.ts'
 import { newId } from '../lib/id.ts'
 import { ensureSchema } from '../lib/schema.ts'
@@ -201,6 +201,13 @@ function Inner({ children, reload }: { children: ComponentChildren; reload: () =
         writeJSON('history', r.history)
         commit({ wallets, history: r.history })
         return { drift: wallets === cur.wallets ? false : r.drift }
+      },
+      editPayment(id, patch) {
+        const next = editHistory(ref.current.history, id, patch)
+        if (!next) return false
+        writeJSON('history', next)
+        commit({ history: next })
+        return true
       },
       theme: data.theme,
       setTheme(choice) {

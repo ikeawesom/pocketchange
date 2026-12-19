@@ -15,7 +15,7 @@ export function themeLabel(t: ThemeChoice): string {
 /** Root card value: "Home SGD · rate updated 2 h ago" or "Home SGD · manual rate". */
 export function ratesValue(home: string, cache: RatesCache | null, hasManual: boolean, now: number): string {
   if (hasManual) return `Home ${home} · manual rate`
-  if (cache && cache.base === home) return `Home ${home} · rate updated ${ageLabel(now - cache.providerUpdatedAt)}`
+  if (cache && cache.base === home) return `Home ${home} · rate updated ${ageLabel(now - cache.fetchedAt)}`
   return `Home ${home} · no rate yet`
 }
 

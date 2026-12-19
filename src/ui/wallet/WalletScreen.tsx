@@ -3,58 +3,65 @@ import { ALL_CURRENCIES } from '../../data/index.ts'
 import type { Currency } from '../../data/schema.ts'
 import { filterHistory } from '../../history/history.ts'
 import { money } from '../../lib/money.ts'
-import { isBool, isString, readJSON, writeJSON } from '../../lib/storage.ts'
+import { isString, readJSON } from '../../lib/storage.ts'
 import type { TripFilter } from '../../model/types.ts'
 import { rateFor, toHome } from '../../rates/rates.ts'
+import { navigate } from '../../lib/router.ts'
 import { useAppRates, useAppState } from '../../state/AppState.tsx'
 import { tripTotals } from '../../trips/trips.ts'
 import { defaultLowThreshold, isLow, isoDay, pieceCounts, total } from '../../wallet/wallet.ts'
 import { Chip } from '../Chip.tsx'
-import { ChevronDown } from '../Icons.tsx'
+import { AppBar } from '../AppBar.tsx'
+import { ChevronDown, Pencil, TopUp } from '../Icons.tsx'
 import { Sheet } from '../Sheet.tsx'
 import { EditWalletSheet } from './EditWalletSheet.tsx'
 import { TopUpSheet } from './TopUpSheet.tsx'
 import { PaymentList } from './PaymentList.tsx'
-import { sortWalletCodes } from './walletView.ts'
+import { shortDay, sortWalletCodes } from './walletView.ts'
 import './wallet.css'
 
 interface Props {
   segment: 'holding' | 'history'
 }
 
-const TIP = 'tip.walletShared'
 const byCode = (code: string) => ALL_CURRENCIES.find((c) => c.code === code)
 
 export function WalletScreen({ segment }: Props) {
   return (
     <main class="wl-screen">
-      <h1 class="wl-title">Wallet</h1>
+      <AppBar title="Wallet" />
       <div
-        class="segmented"
-        role="radiogroup"
+        class="seg"
+        role="tablist"
         aria-label="Wallet view"
         data-tour="wallet-segments"
-        style={{ '--n': 2, '--i': segment === 'holding' ? 0 : 1 }}
         onKeyDown={(e) => {
           if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
           e.preventDefault()
           const next = segment === 'holding' ? 'history' : 'holding'
-          location.hash = '#/wallet/' + next
-          ;(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=radio]')[next === 'holding' ? 0 : 1]?.focus()
+          navigate('#/wallet/' + next)
+          ;(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role=tab]')[next === 'holding' ? 0 : 1]?.focus()
         }}
       >
-        <span class="segment-pill" aria-hidden="true" />
+        <span
+          class="seg-pill"
+          aria-hidden="true"
+          style={{
+            left: 'var(--s1)',
+            width: 'calc((100% - var(--s1) * 3) / 2)',
+            transform: `translateX(${segment === 'holding' ? '0' : 'calc(100% + var(--s1))'})`,
+          }}
+        />
         {(['holding', 'history'] as const).map((s) => (
           <button
             key={s}
             type="button"
-            role="radio"
-            aria-checked={segment === s}
+            role="tab"
+            aria-selected={segment === s}
             tabIndex={segment === s ? 0 : -1}
-            class="segment"
-            onClick={() => (location.hash = '#/wallet/' + s)}
+            onClick={() => navigate('#/wallet/' + s)}
           >
-            <span class="segment-name">{s === 'holding' ? 'Holding' : 'History'}</span>
+            {s === 'holding' ? 'Holding' : 'History'}
           </button>
         ))}
       </div>
@@ -69,11 +76,11 @@ function Holding() {
   const [editing, setEditing] = useState<string | null>(null)
   const [topping, setTopping] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const [tipGone, setTipGone] = useState(() => readJSON(TIP, isBool, false))
   const payCode = readJSON('currency', isString, '')
   const homeCur = byCode(home) ?? ALL_CURRENCIES[0]
   const codes = sortWalletCodes(wallets, payCode).filter((c) => byCode(c))
-  const today = isoDay(new Date())
+  const now = new Date()
+  const today = isoDay(now)
 
   const topCur = topping ? byCode(topping) : undefined
   const editCur = editing ? byCode(editing) : undefined
@@ -94,22 +101,22 @@ function Holding() {
             <span class="wl-name">{cur.name}</span>
           </div>
           <div class="wl-card-actions">
-          <button
-            type="button"
-            class="btn"
-            aria-label={`Top up ${cur.code} wallet`}
-            onClick={() => setTopping(cur.code)}
-          >
-            Top up
-          </button>
-          <button
-            type="button"
-            class="btn"
-            aria-label={`Edit ${cur.code} wallet`}
-            onClick={() => setEditing(cur.code)}
-          >
-            Edit
-          </button>
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label={`Top up ${cur.code}`}
+              onClick={() => setTopping(cur.code)}
+            >
+              <TopUp />
+            </button>
+            <button
+              type="button"
+              class="icon-btn"
+              aria-label={`Edit ${cur.code}`}
+              onClick={() => setEditing(cur.code)}
+            >
+              <Pencil />
+            </button>
           </div>
         </div>
         <div class="wl-total">
@@ -127,7 +134,7 @@ function Holding() {
         )}
         <p class="muted wl-pieces">
           {notes} {notes === 1 ? 'note' : 'notes'}, {coins} {coins === 1 ? 'coin' : 'coins'}
-          {w.updatedOn ? ` - counted ${w.updatedOn}` : ''}
+          {w.updatedOn ? ` - counted ${shortDay(w.updatedOn, now)}` : ''}
         </p>
         {isLow(w, cur, threshold) && <p class="wl-low">Running low - under {money(threshold, cur.code)}</p>}
       </li>
@@ -135,28 +142,15 @@ function Holding() {
   }
 
   const addBtn = (
-    <button type="button" class="btn wl-add" data-tour="wallet-add" onClick={() => setAdding(true)}>
+    <button type="button" class="btn btn-ghost wl-add" data-tour="wallet-add" onClick={() => setAdding(true)}>
       + Add currency
     </button>
   )
 
   return (
     <>
-      {!tipGone && codes.length > 0 && (
-        <div class="wl-tip">
-          <p>Your cash is shared across trips - leftovers carry over automatically.</p>
-          <button
-            type="button"
-            class="btn btn-ghost"
-            aria-label="Dismiss tip"
-            onClick={() => {
-              writeJSON(TIP, true)
-              setTipGone(true)
-            }}
-          >
-            Got it
-          </button>
-        </div>
+      {codes.length > 0 && (
+        <p class="fineprint">Your cash is shared across trips - leftovers carry over automatically.</p>
       )}
       {codes.length === 0 ? (
         <div class="wl-card wl-empty">

@@ -29,6 +29,16 @@ export function dayLabel(day: string, now: Date): string {
   return `${DAYS[dow]} ${dd} ${MONTHS[mm - 1]}`
 }
 
+/** 'YYYY-MM-DD' -> "today", "yesterday", else "14 Dec" (adds the year when not the current one). */
+export function shortDay(day: string, now: Date): string {
+  if (day === localDay(now)) return 'today'
+  const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  if (day === localDay(y)) return 'yesterday'
+  const [yy, mm, dd] = day.split('-').map(Number)
+  if (!yy || !mm || !dd) return day
+  return `${dd} ${MONTHS[mm - 1]}${yy === now.getFullYear() ? '' : ` ${yy}`}`
+}
+
 /** Epoch ms -> "14:05" in the device zone. */
 export function timeLabel(at: number): string {
   const d = new Date(at)

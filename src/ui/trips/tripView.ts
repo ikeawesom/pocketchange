@@ -1,5 +1,6 @@
 // Pure view helpers for the Trips screen. No DOM, no storage.
-import type { CurrencyTotal, Payment, Trip } from '../../model/types.ts'
+import { CATEGORIES } from '../../model/types.ts'
+import type { Category, CurrencyTotal, Payment, Trip } from '../../model/types.ts'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -43,4 +44,92 @@ export function sumHomeEq(totals: CurrencyTotal[]): number | null {
 /** Payments belonging to a trip id ('none' / null = No trip). */
 export function paymentsFor(history: Payment[], id: string | null): Payment[] {
   return history.filter((p) => p.tripId === id)
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** Epoch ms -> 'YYYY-MM-DD' in the device zone (or tzOffsetMin minutes east of UTC). */
+export function dayOf(at: number, tzOffsetMin: number = -new Date().getTimezoneOffset()): string {
+  return new Date(at + tzOffsetMin * 60000).toISOString().slice(0, 10)
+}
+
+/** Payment price in home minor units at its stored rate, or null when no rate is available. */
+export function homeEq(p: Payment, home: string, exponentOf: (code: string) => number): number | null {
+  if (p.currency === home) return p.price
+  if (p.rate && p.rate.home === home && p.rate.perHome > 0) {
+    return Math.round((p.price / 10 ** exponentOf(p.currency) / p.rate.perHome) * 10 ** exponentOf(home))
+  }
+  return null
+}
+
+function addDays(day: string, n: number): string {
+  const { y, m, d } = parts(day)
+  const t = new Date(Date.UTC(y, m, d + n))
+  return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`
+}
+
+export interface DayBucket {
+  day: string
+  total: number
+}
+
+/**
+ * One bucket per day from the first to the last day (trip start/end widen the range when set),
+ * empty days included. Payments with no home rate are left out and counted in `excluded`.
+ */
+export function dailyBuckets(
+  items: Payment[],
+  home: string,
+  exponentOf: (code: string) => number,
+  range: { start?: string; end?: string } = {},
+  tzOffsetMin?: number,
+): { days: DayBucket[]; excluded: number } {
+  const totals = new Map<string, number>()
+  let excluded = 0
+  for (const p of items) {
+    const day = dayOf(p.at, tzOffsetMin)
+    const eq = homeEq(p, home, exponentOf)
+    if (eq === null) {
+      excluded += 1
+      totals.set(day, totals.get(day) ?? 0)
+    } else totals.set(day, (totals.get(day) ?? 0) + eq)
+  }
+  const keys = [...totals.keys(), ...(range.start ? [range.start] : []), ...(range.end ? [range.end] : [])].sort()
+  if (keys.length === 0) return { days: [], excluded }
+  const days: DayBucket[] = []
+  const last = keys[keys.length - 1]
+  for (let d = keys[0]; d <= last; d = addDays(d, 1)) days.push({ day: d, total: totals.get(d) ?? 0 })
+  return { days, excluded }
+}
+
+export interface CategoryRow {
+  category: Category
+  total: number
+  /** Share of the grand total, 0-100 (rounded). */
+  share: number
+}
+
+/** Totals per category (absent = other), largest first, zero rows dropped. Unrated payments counted in `excluded`. */
+export function categoryTotals(
+  items: Payment[],
+  home: string,
+  exponentOf: (code: string) => number,
+): { rows: CategoryRow[]; total: number; excluded: number } {
+  const by = new Map<Category, number>()
+  let excluded = 0
+  let total = 0
+  for (const p of items) {
+    const eq = homeEq(p, home, exponentOf)
+    if (eq === null) {
+      excluded += 1
+      continue
+    }
+    const c = p.category ?? 'other'
+    by.set(c, (by.get(c) ?? 0) + eq)
+    total += eq
+  }
+  const rows = CATEGORIES.filter((c) => (by.get(c) ?? 0) > 0)
+    .map((c) => ({ category: c, total: by.get(c) as number, share: total > 0 ? Math.round(((by.get(c) as number) / total) * 100) : 0 }))
+    .sort((a, b) => b.total - a.total)
+  return { rows, total, excluded }
 }

@@ -1,6 +1,9 @@
+import { useState } from 'preact/hooks'
+import { isBool, readJSON, writeJSON } from '../lib/storage.ts'
 import { money } from '../lib/money.ts'
 import type { Currency } from '../data/schema.ts'
 import { Chip } from './Chip.tsx'
+import { Close } from './Icons.tsx'
 import { Sheet } from './Sheet.tsx'
 
 interface Props {
@@ -8,10 +11,31 @@ interface Props {
   onClose: () => void
 }
 
+const TIP = 'tip.guide'
+
 export function GuideSheet({ currency, onClose }: Props) {
   const r = currency.cashRounding
+  const [tipGone, setTipGone] = useState(() => readJSON(TIP, isBool, false))
   return (
-    <Sheet id="guide" title={`${currency.name} - notes & coins`} onClose={onClose} tourId="guide-sheet">
+    <Sheet id="guide" title={`${currency.name} - notes & coins`} onClose={onClose}>
+      {!tipGone && (
+        <div class="guide-tip">
+          <p class="fineprint">
+            Every note and coin in circulation, in its real colour, with tips for telling similar ones apart.
+          </p>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Dismiss tip"
+            onClick={() => {
+              writeJSON(TIP, true)
+              setTipGone(true)
+            }}
+          >
+            <Close />
+          </button>
+        </div>
+      )}
       {currency.noteFormatHint && <p class="guide-hint">{currency.noteFormatHint}</p>}
 
       <ul class="guide-list">

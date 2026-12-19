@@ -1,6 +1,5 @@
 import type { JSX } from 'preact'
-import { TABS, routeToHash, type Route, type TabName } from '../lib/router.ts'
-import { withViewTransition } from './motion.ts'
+import { TABS, navigate, routeToHash, type Route, type TabName } from '../lib/router.ts'
 import { SettingsIcon, TripsIcon, WalletIcon, PayIcon } from './Icons.tsx'
 
 const LABEL: Record<TabName, string> = { pay: 'Pay', trips: 'Trips', wallet: 'Wallet', settings: 'Settings' }
@@ -18,10 +17,7 @@ export function TabBar({ route }: { route: Route }) {
   const go = (e: Event, name: TabName) => {
     e.preventDefault()
     if (name === route.name) return
-    const dir = TABS.indexOf(name) > TABS.indexOf(route.name) ? 'fwd' : 'back'
-    withViewTransition(() => {
-      location.hash = routeToHash(target(name))
-    }, dir)
+    navigate(routeToHash(target(name)))
   }
   return (
     <nav class="tabbar" aria-label="Main" data-tour="tabbar">

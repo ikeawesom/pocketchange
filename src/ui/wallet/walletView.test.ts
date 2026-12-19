@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, minorToMajor, sortWalletCodes } from './walletView.ts'
+import { dayLabel, minorToMajor, shortDay, sortWalletCodes } from './walletView.ts'
 
 const w = (updatedOn?: string) => ({ v: 1 as const, counts: {}, updatedOn })
 
@@ -33,5 +33,15 @@ describe('minorToMajor', () => {
     expect(minorToMajor(1250, 2)).toBe('12.5')
     expect(minorToMajor(1000, 2)).toBe('10')
     expect(minorToMajor(5, 2)).toBe('0.05')
+  })
+})
+
+describe('shortDay', () => {
+  const now = new Date(2026, 11, 20, 12, 0)
+  it('today, yesterday, this year, other year', () => {
+    expect(shortDay('2026-12-20', now)).toBe('today')
+    expect(shortDay('2026-12-19', now)).toBe('yesterday')
+    expect(shortDay('2026-12-14', now)).toBe('14 Dec')
+    expect(shortDay('2025-03-02', now)).toBe('2 Mar 2025')
   })
 })

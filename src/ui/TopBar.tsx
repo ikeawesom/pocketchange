@@ -1,4 +1,6 @@
 import type { Currency } from '../data/schema.ts'
+import { navigate } from '../lib/router.ts'
+import { AppBar } from './AppBar.tsx'
 import { ChevronDown, Guide } from './Icons.tsx'
 
 interface Props {
@@ -8,37 +10,50 @@ interface Props {
   onOpen: (sheet: 'currency' | 'guide') => void
 }
 
-/** Pay header: currency selector, active trip pill, notes and coins guide. */
+/** Pay header: shared title bar (guide on the right), then the currency button and active trip pill. */
 export function TopBar({ currency, tripName, onOpen }: Props) {
   return (
-    <header class="topbar">
-      <button
-        type="button"
-        class="currency-btn"
-        data-tour="pay-currency"
-        aria-haspopup="dialog"
-        aria-label={`Currency: ${currency.name} (${currency.code}). Change`}
-        onClick={() => onOpen('currency')}
-      >
-        <span class="currency-code">{currency.code}</span>
-        <span class="currency-name">{currency.name}</span>
-        <ChevronDown />
-      </button>
-      <div class="topbar-actions">
-        <a class="trip-link" href="#/trips" data-tour="pay-trip" aria-label={`Active trip: ${tripName ?? 'No trip'}. Open trips`}>
-          <span class={`trip-stamp${tripName === null ? ' trip-stamp-none' : ''}`}>{tripName ?? 'No trip'}</span>
-        </a>
+    <>
+      <AppBar
+        title="Pay"
+        right={
+          <button
+            type="button"
+            class="icon-btn"
+            data-tour="pay-guide"
+            aria-label="Notes and coins guide"
+            aria-haspopup="dialog"
+            onClick={() => onOpen('guide')}
+          >
+            <Guide />
+          </button>
+        }
+      />
+      <div class="pay-sub">
         <button
           type="button"
-          class="icon-btn"
-          data-tour="pay-guide"
-          aria-label="Notes and coins guide"
+          class="currency-btn"
+          data-tour="pay-currency"
           aria-haspopup="dialog"
-          onClick={() => onOpen('guide')}
+          aria-label={`Currency: ${currency.name} (${currency.code}). Change`}
+          onClick={() => onOpen('currency')}
         >
-          <Guide />
+          <span class="currency-code">{currency.code}</span>
+          <span class="currency-name">{currency.name}</span>
+          <ChevronDown />
         </button>
+        <a
+          class="trip-link"
+          href="#/trips"
+          aria-label={`Active trip: ${tripName ?? 'No trip'}. Open trips`}
+          onClick={(e) => {
+            e.preventDefault()
+            navigate('#/trips')
+          }}
+        >
+          <span class={`trip-stamp${tripName === null ? ' trip-stamp-none' : ''}`}>{tripName ?? 'No trip'}</span>
+        </a>
       </div>
-    </header>
+    </>
   )
 }

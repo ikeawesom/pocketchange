@@ -50,7 +50,7 @@ export function TopUpSheet({ currency, home, rate, wallet, today, onSave, onClos
         <label class="field">
           <span class="field-label">{home.code} you exchanged</span>
           <input
-            class="search"
+            class="input num"
             type="text"
             inputMode="decimal"
             autoComplete="off"

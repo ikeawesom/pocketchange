@@ -1,11 +1,13 @@
+import type { JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Currency } from '../data/schema.ts'
 import type { ComboItem, PayOption, Wallet } from '../engine/types.ts'
 import { money } from '../lib/money.ts'
-import { NOTE_MAX } from '../model/types.ts'
+import { CATEGORIES, CATEGORY_LABEL, NOTE_MAX, type Category } from '../model/types.ts'
 import { useAppState } from '../state/AppState.tsx'
 import { itemsTotal, pay, setCount, total } from '../wallet/wallet.ts'
 import { Chip, denomFor } from './Chip.tsx'
+import { Food, Other, Shopping, Stay, Transport } from './Icons.tsx'
 import { CountRows } from './Stepper.tsx'
 import { Sheet } from './Sheet.tsx'
 import './paid.css'
@@ -25,6 +27,14 @@ interface Props {
 }
 
 const STAMP_MS = 650
+
+const CATEGORY_ICON: Record<Category, () => JSX.Element> = {
+  food: Food,
+  transport: Transport,
+  shopping: Shopping,
+  stay: Stay,
+  other: Other,
+}
 
 function toCounts(items: ComboItem[]): Wallet {
   const counts: Record<string, number> = {}
@@ -63,6 +73,7 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
   const [modify, setModify] = useState(false)
   const [change, setChange] = useState<Wallet>(() => toCounts(option.change))
   const [note, setNote] = useState('')
+  const [category, setCategory] = useState<Category | undefined>(undefined)
   const [recorded, setRecorded] = useState(false)
   const [drift, setDrift] = useState(false)
   const [stamp, setStamp] = useState(false)
@@ -89,6 +100,7 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
       // Own amount only when the change actually differs from the suggested option.
       override: modify && !sameItems(changeItems, option.change),
       note: note.trim() === '' ? undefined : note.trim(),
+      category,
     })
     setRecorded(true)
     if (r.drift) {
@@ -101,7 +113,23 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
   const close = () => (recorded ? onDone() : onClose())
 
   return (
-    <Sheet id="paid" title={`Paid ${money(price, code)}?`} onClose={close}>
+    <Sheet
+      id="paid"
+      title={`Paid ${money(price, code)}?`}
+      onClose={close}
+      footer={
+        <div class="row">
+          <button type="button" class="btn btn-primary" onClick={confirm} disabled={stamp}>
+            {recorded ? 'Done' : 'Confirm'}
+          </button>
+          {!recorded && (
+            <button type="button" class="btn" onClick={onClose}>
+              Cancel
+            </button>
+          )}
+        </div>
+      }
+    >
       <section>
         <h3 class="guide-h">
           You handed over - <span class="paid-total">{money(option.pay, code)}</span>
@@ -129,10 +157,35 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
           </button>
         ))}
 
+      <div class="field">
+        <span class="field-label" id="paid-cat-label">
+          Category (optional)
+        </span>
+        <div class="paid-cats" role="group" aria-labelledby="paid-cat-label">
+          {CATEGORIES.map((c) => {
+            const Icon = CATEGORY_ICON[c]
+            const on = category === c
+            return (
+              <button
+                key={c}
+                type="button"
+                class="paid-cat"
+                aria-pressed={on}
+                disabled={recorded}
+                onClick={() => setCategory(on ? undefined : c)}
+              >
+                <Icon />
+                <span>{CATEGORY_LABEL[c]}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <label class="field">
         <span class="field-label">Note (optional)</span>
         <input
-          class="paid-note"
+          class="input"
           type="text"
           maxLength={NOTE_MAX}
           autoComplete="off"
@@ -158,17 +211,6 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
           Saved - check your cash, the wallet held less than you handed over.
         </p>
       )}
-
-      <div class="row">
-        <button type="button" class="btn btn-primary" onClick={confirm} disabled={stamp}>
-          {recorded ? 'Done' : 'Confirm'}
-        </button>
-        {!recorded && (
-          <button type="button" class="btn" onClick={onClose}>
-            Cancel
-          </button>
-        )}
-      </div>
 
       {stamp && (
         <div class="paid-stamp-wrap" aria-hidden="true">

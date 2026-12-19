@@ -65,20 +65,27 @@
   margin: 0;
   font-family: var(--font-head);
   font-size: 1.625rem;
+  font-weight: 700;
 }
 
 .onb-title:focus {
   outline: none;
 }
 
-.onb-body .muted {
+.onb-body .fineprint {
   margin: 0;
 }
 
 .onb-dates {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s3);
+}
+
+@media (max-width: 339px) {
+  .onb-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .onb-stamp {

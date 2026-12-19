@@ -99,7 +99,7 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
         <label class="field">
           <span class="field-label">{home.code} you exchanged (optional)</span>
           <input
-            class="search"
+            class="input num"
             type="text"
             inputMode="decimal"
             autoComplete="off"
@@ -121,7 +121,7 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
         <label class="field-label" for="wl-low">Low-cash warning below</label>
         <input
           id="wl-low"
-          class="search"
+          class="input num"
           type="text"
           inputMode="decimal"
           autoComplete="off"

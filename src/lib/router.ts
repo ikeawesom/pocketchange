@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { withViewTransition } from '../ui/motion.ts'
 
 export type WalletTab = 'holding' | 'history'
 
@@ -39,12 +40,41 @@ export function routeToHash(route: Route): string {
   }
 }
 
+const hasWindow = typeof window !== 'undefined'
+let current: Route = parseRoute(hasWindow ? location.hash : '')
+const listeners = new Set<() => void>()
+
+function setRoute(hash: string) {
+  current = parseRoute(hash)
+  listeners.forEach((l) => l())
+}
+
+// Browser back/forward and typed URLs (in-app navigation never relies on these).
+const sync = () => {
+  if (routeToHash(parseRoute(location.hash)) !== routeToHash(current)) setRoute(location.hash)
+}
+if (hasWindow) {
+  window.addEventListener('hashchange', sync)
+  window.addEventListener('popstate', sync)
+}
+
+/** Navigate to a hash route with the shared cross-fade. Use for EVERY in-app route change. */
+export function navigate(hash: string, opts?: { replace?: boolean }): void {
+  const h = hash.startsWith('#') ? hash : `#${hash}`
+  if (opts?.replace) history.replaceState(null, '', h)
+  else history.pushState(null, '', h)
+  withViewTransition(() => setRoute(h))
+}
+
 export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parseRoute(location.hash))
+  const [route, setState] = useState<Route>(current)
   useEffect(() => {
-    const on = () => setRoute(parseRoute(location.hash))
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
+    const on = () => setState(current)
+    listeners.add(on)
+    on()
+    return () => {
+      listeners.delete(on)
+    }
   }, [])
   return route
 }

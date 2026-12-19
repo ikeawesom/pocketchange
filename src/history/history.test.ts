@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterHistory, groupByDay, isHistory, recordPayment, sanitizeHistory, undoPayment } from './history.ts'
+import { editPayment, filterHistory, groupByDay, isHistory, moveToDay, recordPayment, sanitizeHistory, undoPayment } from './history.ts'
 import { HISTORY_CAP, NOTE_MAX } from '../model/types.ts'
 import type { Payment } from '../model/types.ts'
 
@@ -74,5 +74,34 @@ describe('guards', () => {
     expect(isHistory(list)).toBe(false)
     expect(isHistory([pay('a')])).toBe(true)
     expect(sanitizeHistory('nope')).toEqual([])
+  })
+})
+
+describe('category and editPayment', () => {
+  it('accepts known categories and old entries without one, rejects unknown', () => {
+    expect(isHistory([pay('a'), pay('b', { category: 'food' })])).toBe(true)
+    expect(sanitizeHistory([pay('a', { category: 'bogus' as never })])).toEqual([])
+  })
+  it('edits note and category without touching money', () => {
+    const h = [pay('a', { note: 'taxi', category: 'transport' })]
+    const e = editPayment(h, 'a', { note: '  dinner ', category: 'food' })!
+    expect(e[0]).toMatchObject({ note: 'dinner', category: 'food', price: 8000, pay: 10000 })
+    const cleared = editPayment(e, 'a', { note: '', category: null })!
+    expect('note' in cleared[0]).toBe(false)
+    expect('category' in cleared[0]).toBe(false)
+    expect(h[0].note).toBe('taxi')
+  })
+  it('moves the day keeping the local time and re-sorts newest first', () => {
+    const base = new Date(2026, 11, 10, 14, 30).getTime()
+    const h = [pay('new', { at: base }), pay('old', { at: base - 86_400_000 * 3 })]
+    const e = editPayment(h, 'old', { day: '2026-12-12' })!
+    expect(e.map((p) => p.id)).toEqual(['old', 'new'])
+    const d = new Date(e[0].at)
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 12, 14, 30])
+  })
+  it('returns null for unknown id or invalid day', () => {
+    expect(editPayment([pay('a')], 'zz', { note: 'x' })).toBeNull()
+    expect(editPayment([pay('a')], 'a', { day: '2026-02-30' })).toBeNull()
+    expect(moveToDay(0, 'nope')).toBeNull()
   })
 })

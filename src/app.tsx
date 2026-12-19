@@ -7,7 +7,7 @@ import { pressKey, toMinor } from './lib/keypad.ts'
 import { noticesFor } from './lib/notices.ts'
 import type { Wallet } from './engine/types.ts'
 import { isString, readJSON, writeJSON } from './lib/storage.ts'
-import { useRoute } from './lib/router.ts'
+import { navigate, useRoute } from './lib/router.ts'
 import { rateFor } from './rates/rates.ts'
 import { AppStateProvider, useAppRates, useAppState } from './state/AppState.tsx'
 import { defaultLowThreshold, isLow, isoDay, total } from './wallet/wallet.ts'
@@ -114,7 +114,7 @@ function Shell() {
   const finishOnboarding = () => {
     writeJSON('onboarding', 'done')
     setOnboarding(false)
-    location.hash = '#/pay'
+    navigate('#/pay', { replace: true })
     tour.startMain()
   }
 
@@ -130,7 +130,7 @@ function Shell() {
 
   const lowBar =
     wallet && isLow(wallet, currency, lowThreshold) ? (
-      <LowCashBar totalText={money(total(wallet, currency), code)} onOpen={() => { location.hash = '#/wallet/holding' }} />
+      <LowCashBar totalText={money(total(wallet, currency), code)} onOpen={() => navigate('#/wallet/holding')} />
     ) : null
 
   return (
@@ -159,7 +159,7 @@ function Shell() {
           onKey={press}
           onSwitch={onSwitch}
           onPick={onPick}
-          onOpen={(s) => { if (s === 'settings') location.hash = '#/settings/currency'; else setSheet(s) }}
+          onOpen={(s) => { if (s === 'settings') navigate('#/settings/currency'); else setSheet(s) }}
         />
       ) : (
         <>

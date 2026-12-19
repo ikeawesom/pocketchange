@@ -13,7 +13,7 @@ describe('settingsLogic', () => {
   })
   it('rates value', () => {
     const now = 10_000_000
-    const cache = { v: 1 as const, base: 'SGD', fetchedAt: now, providerUpdatedAt: now - 2 * 3600_000, rates: {} }
+    const cache = { v: 1 as const, base: 'SGD', fetchedAt: now - 2 * 3600_000, providerUpdatedAt: now - 30 * 3600_000, rates: {} }
     expect(ratesValue('SGD', cache, false, now)).toBe('Home SGD · rate updated 2 h ago')
     expect(ratesValue('SGD', cache, true, now)).toBe('Home SGD · manual rate')
     expect(ratesValue('USD', cache, false, now)).toBe('Home USD · no rate yet')

@@ -3,32 +3,6 @@
   --set-focus: 0 0 0 3px var(--focus);
 }
 
-.set-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  min-height: 56px;
-  padding: var(--s2) var(--s4);
-}
-
-.set-bar h1 {
-  margin: 0;
-  font-family: var(--font-head);
-  font-size: 1.25rem;
-}
-
-.set-back {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-md);
-  color: var(--text);
-  transition: box-shadow var(--t-fast) var(--ease);
-}
-
 .set-stack {
   display: flex;
   flex-direction: column;
@@ -45,7 +19,7 @@
   padding: 0.75rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: var(--r-lg);
   color: var(--text);
   text-align: left;
   transition: box-shadow var(--t-fast) var(--ease);
@@ -114,52 +88,15 @@
 }
 
 .set-card:hover,
-.set-link:hover:not(:disabled),
-.set-back:hover {
+.set-link:hover:not(:disabled) {
   box-shadow: var(--glow);
 }
 
 .set-card:focus-visible,
 .set-link:focus-visible,
-.set-back:focus-visible,
-.set-seg button:focus-visible,
 .set-confirm:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-
-.set-caption {
-  color: var(--muted);
-  font-size: 0.875rem;
-  margin: 0;
-}
-
-.set-seg {
-  display: flex;
-  gap: var(--s1);
-  padding: var(--s1);
-  background: var(--surface-2);
-  border-radius: var(--r-md);
-}
-
-.set-seg button {
-  flex: 1;
-  min-height: 44px;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-sm);
-  color: var(--text);
-  font-weight: 600;
-  transition: box-shadow var(--t-fast) var(--ease);
-}
-
-.set-seg button:hover {
-  box-shadow: var(--glow);
-}
-
-.set-seg button[aria-pressed='true'] {
-  background: var(--tab-active-bg);
-  color: var(--tab-active-fg);
 }
 
 .set-confirm {
@@ -177,21 +114,9 @@
   color: var(--danger);
 }
 
-.set-attr a {
-  color: var(--text);
-}
-
-.btn-danger-solid {
-  background: var(--danger);
-  color: var(--bg);
-  border-color: var(--danger);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .set-card,
-  .set-link,
-  .set-back,
-  .set-seg button {
+  .set-link {
     transition: none;
   }
 }

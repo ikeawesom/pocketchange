@@ -7,6 +7,8 @@ import { buildBackup, parseBackup, readAllData } from '../../lib/backup.ts'
 import { isString, readJSON } from '../../lib/storage.ts'
 import type { BackupSummary, ThemeChoice } from '../../model/types.ts'
 import { ageLabel, ATTRIBUTION_URL, rateFor } from '../../rates/rates.ts'
+import { navigate } from '../../lib/router.ts'
+import { AppBar } from '../AppBar.tsx'
 import { useAppRates, useAppState } from '../../state/AppState.tsx'
 import {
   backupFilename,
@@ -29,11 +31,6 @@ const Chevron = () => (
       <path d="m9 6 6 6-6 6" />
     </Svg>
   </span>
-)
-const BackIcon = () => (
-  <Svg>
-    <path d="m15 6-6 6 6 6" />
-  </Svg>
 )
 const IconCoins = () => (
   <Svg>
@@ -60,18 +57,13 @@ function readCurrentCode(home: string): string {
 }
 
 function goRoot() {
-  window.location.hash = '#/settings'
+  navigate('#/settings')
 }
 
 function Page({ title, children }: { title: string; children: ComponentChildren }) {
   return (
     <main class="main set-page">
-      <header class="set-bar">
-        <button type="button" class="set-back" aria-label="Back" onClick={goRoot}>
-          <BackIcon />
-        </button>
-        <h1>{title}</h1>
-      </header>
+      <AppBar title={title} onBack={goRoot} />
       <div class="set-stack">{children}</div>
     </main>
   )
@@ -90,13 +82,13 @@ function CurrencyPage() {
 
   let status = 'No rate yet'
   if (r.source === 'manual') status = 'Manual rate'
-  else if (rates.cache && rates.cache.base === app.home) status = `Updated ${ageLabel(Date.now() - rates.cache.providerUpdatedAt)}`
+  else if (rates.cache && rates.cache.base === app.home) status = `Updated ${ageLabel(Date.now() - rates.cache.fetchedAt)}`
 
   return (
     <Page title="Currency & rates">
       <label class="field">
         <span class="field-label">Home currency</span>
-        <select class="select" value={app.home} onChange={(e) => app.setHome((e.currentTarget as HTMLSelectElement).value)}>
+        <select class="input" value={app.home} onChange={(e) => app.setHome((e.currentTarget as HTMLSelectElement).value)}>
           {ALL_CURRENCIES.map((c) => (
             <option key={c.code} value={c.code}>
               {c.code} - {c.name}
@@ -112,17 +104,17 @@ function CurrencyPage() {
       {rates.error && <p class="field-error">{rates.error}</p>}
 
       {same ? (
-        <p class="set-caption">{code} is your home currency, so there is nothing to convert.</p>
+        <p class="fineprint">{code} is your home currency, so there is nothing to convert.</p>
       ) : (
         <>
           <label class="field">
             <span class="field-label">
-              <span class="set-caption">
+              <span class="fineprint">
                 Manual rate for {cur.code}: 1 {app.home} = ? {cur.code}
               </span>
             </span>
             <input
-              class="search"
+              class="input"
               type="text"
               inputMode="decimal"
               autoComplete="off"
@@ -154,7 +146,7 @@ function CurrencyPage() {
           </button>
         </>
       )}
-      <p class="set-caption set-attr">
+      <p class="fineprint">
         <a href={ATTRIBUTION_URL} target="_blank" rel="noopener">
           Rates by Exchange Rate API
         </a>
@@ -169,7 +161,7 @@ function AppearancePage() {
   const opts: ThemeChoice[] = ['system', 'light', 'dark']
   return (
     <Page title="Appearance">
-      <div class="set-seg" role="group" aria-label="Theme">
+      <div class="seg" role="group" aria-label="Theme">
         {opts.map((o) => (
           <button key={o} type="button" aria-pressed={app.theme === o} onClick={() => app.setTheme(o)}>
             {themeLabel(o)}
@@ -254,7 +246,7 @@ function DataPage() {
 
   return (
     <Page title="Data and privacy">
-      <p class="set-caption">Everything stays on this device. No account, no tracking. The only network request is for exchange rates.</p>
+      <p class="fineprint">Everything stays on this device. No account, no tracking. The only network request is for exchange rates.</p>
 
       <button type="button" class="set-link" onClick={exportBackup}>
         <span>Export backup</span>
@@ -272,12 +264,12 @@ function DataPage() {
       )}
       {pending && (
         <div class="set-confirm" role="alertdialog" aria-label="Confirm import">
-          <p class="set-caption">{backupSummaryText(pending.summary)}</p>
+          <p class="fineprint">{backupSummaryText(pending.summary)}</p>
           <p>Replace everything on this phone?</p>
-          <button type="button" class="btn btn-danger-solid" onClick={doImport}>
+          <button type="button" class="btn btn-danger btn-block" onClick={doImport}>
             Replace everything
           </button>
-          <button type="button" class="btn" onClick={() => setPending(null)}>
+          <button type="button" class="btn btn-block" onClick={() => setPending(null)}>
             Cancel
           </button>
         </div>
@@ -286,12 +278,12 @@ function DataPage() {
       {confirmClear ? (
         <div class="set-confirm" role="alertdialog" aria-label="Confirm clear all data" tabIndex={-1} ref={panelRef}>
           <p>Delete everything? Trips, payments, wallets and settings are erased from this phone.</p>
-          <button type="button" class="btn btn-danger-solid" onClick={() => app.clearAll()}>
+          <button type="button" class="btn btn-danger btn-block" onClick={() => app.clearAll()}>
             Delete everything
           </button>
           <button
             type="button"
-            class="btn"
+            class="btn btn-block"
             onClick={() => {
               returnFocus.current = true
               setConfirmClear(false)
@@ -325,7 +317,7 @@ function Card({ id, title, value, icon, tour }: CardProps) {
       aria-describedby={`set-val-${id}`}
       data-tour={tour}
       onClick={() => {
-        window.location.hash = `#/settings/${id}`
+        navigate(`#/settings/${id}`)
       }}
     >
       <span class="set-tile">{icon}</span>
@@ -347,9 +339,7 @@ function Root() {
   const hasManual = code !== app.home && rateFor(code, app.home, rates.cache, rates.overrides).source === 'manual'
   return (
     <main class="main set-root">
-      <header class="set-bar">
-        <h1>Settings</h1>
-      </header>
+      <AppBar title="Settings" />
       <div class="set-stack">
         <Card id="currency" title="Currency & rates" value={ratesValue(app.home, rates.cache, hasManual, Date.now())} icon={<IconCoins />} />
         <Card id="appearance" title="Appearance" value={themeLabel(app.theme)} icon={<IconSun />} tour="settings-appearance" />

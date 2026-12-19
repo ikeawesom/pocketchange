@@ -1,24 +1,31 @@
-/* PocketChange - D3 Travel / passport. Chrome is sand and navy; the only saturated
-   colour besides the accent is the money (chips, fixed in both themes). */
+/* PocketChange - shared mini-app design system (generalised from HowMuch) with a terracotta accent.
+   Chrome is a navy / warm-grey canvas; the only saturated colour besides the accent is the money
+   (note chips, fixed in both themes). Dark values are the base of the dark blocks below. */
 :root {
-  --bg: #F3ECDF;
-  --surface: #FBF7EF;
-  --surface-2: #EDE4D3;
-  --text: #1D2B4F;
-  --muted: #5C6478;
-  --border: #D9CDB6;
-  --perf: #C9BBA0;
-  --accent: #1D2B4F;
-  --on-accent: #FBF7EF;
-  --accent-2: #C8553D;
-  --stamp: #B23A2E;
-  --warn: #8A5A00;
-  --warn-bg: #FBF0D9;
-  --danger: #B3261E;
-  --ok: #2E6B3F;
-  --focus: #1D2B4F;
-  --tab-active-bg: #1D2B4F;
-  --tab-active-fg: #FBF7EF;
+  --bg: #ecebe4;
+  --surface: #f6f4ef;
+  --surface-2: #e6e3da;
+  --text: #1b2433;
+  --muted: #5b6678;
+  --border: #d3cfc3;
+  --border-strong: #807b6c;
+  --perf: var(--border);
+  --accent: #B84A33;
+  --on-accent: #ffffff;
+  --accent-fg: #A3402B;
+  --accent-2: var(--accent-fg);
+  --stamp: var(--accent-fg);
+  --warn: #a14f00;
+  --warn-bg: #fdf1c3;
+  --danger: #b3261e;
+  --ok: #1b7340;
+  --focus: #1b2433;
+  --tab-active-bg: var(--surface-2);
+  --tab-active-fg: var(--text);
+  --paper: #fbfaf6;
+  --paper-ink: #1b2433;
+  --paper-line: #b9c2cc;
+  --paper-shadow: 0 6px 14px rgb(27 36 51 / 0.14);
 
   --chip-ink-dark: #14171A;
   --chip-ink-light: #FFFFFF;
@@ -41,67 +48,58 @@
   --t-slow: 420ms;
   --t-sheet: 280ms;
   --ease: ease-out;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --font-head: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-head: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
   --font-ui: var(--font-body);
   color-scheme: light dark;
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
-
 :root[data-theme='light'] {
   color-scheme: light;
 }
 
-/* Midnight Passport */
 :root[data-theme='dark'] {
-  --bg: #12182A;
-  --surface: #1A2238;
-  --surface-2: #232C45;
-  --text: #F3ECDF;
-  --muted: #A8AEC0;
-  --border: #2F3A58;
-  --perf: #3B4768;
-  --accent: #B84A33;
-  --on-accent: #FFF8EE;
-  --accent-2: #E07A62;
-  --stamp: #E0735F;
-  --warn: #F0C36A;
-  --warn-bg: #2E2615;
-  --danger: #F2B8B5;
-  --ok: #9ED6A8;
-  --focus: #F3ECDF;
-  --tab-active-bg: #B84A33;
-  --tab-active-fg: #FFF8EE;
+  color-scheme: dark;
+  --bg: #0e1726;
+  --surface: #16223a;
+  --surface-2: #1d2c4a;
+  --text: #e8edf7;
+  --muted: #9aa8c2;
+  --border: #2a3b5c;
+  --border-strong: #6379a0;
+  --accent-fg: #F08A70;
+  --warn: #ffad5c;
+  --warn-bg: #33260f;
+  --danger: #ff8a8a;
+  --ok: #5fd68f;
+  --focus: #e8edf7;
+  --paper: #f8f6f0;
+  --paper-shadow: 0 0 0 transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme='system'] {
     color-scheme: dark;
-    --bg: #12182A;
-    --surface: #1A2238;
-    --surface-2: #232C45;
-    --text: #F3ECDF;
-    --muted: #A8AEC0;
-    --border: #2F3A58;
-    --perf: #3B4768;
-    --accent: #B84A33;
-    --on-accent: #FFF8EE;
-    --accent-2: #E07A62;
-    --stamp: #E0735F;
-    --warn: #F0C36A;
-    --warn-bg: #2E2615;
-    --danger: #F2B8B5;
-    --ok: #9ED6A8;
-    --focus: #F3ECDF;
-    --tab-active-bg: #B84A33;
-    --tab-active-fg: #FFF8EE;
+    --bg: #0e1726;
+    --surface: #16223a;
+    --surface-2: #1d2c4a;
+    --text: #e8edf7;
+    --muted: #9aa8c2;
+    --border: #2a3b5c;
+    --border-strong: #6379a0;
+    --accent-fg: #F08A70;
+    --warn: #ffad5c;
+    --warn-bg: #33260f;
+    --danger: #ff8a8a;
+    --ok: #5fd68f;
+    --focus: #e8edf7;
+    --paper: #f8f6f0;
+    --paper-shadow: 0 0 0 transparent;
   }
 }
 
@@ -115,6 +113,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
 }
@@ -145,7 +144,7 @@ button {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top) max(var(--s4), env(safe-area-inset-right)) 0 max(var(--s4), env(safe-area-inset-left));
+  padding: 0 max(var(--s4), env(safe-area-inset-right)) 0 max(var(--s4), env(safe-area-inset-left));
   overflow-x: hidden;
 }
 
@@ -163,22 +162,14 @@ button {
   display: none;
 }
 
-/* Top bar */
-.topbar {
-  height: 56px;
+/* Pay sub-row: currency button + trip pill under the title bar */
+.pay-sub {
+  min-height: 52px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s2);
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--s1);
-  flex: 0 1 auto;
-  min-width: 0;
 }
 
 .currency-btn {
@@ -710,11 +701,15 @@ button.price-btn:hover {
 
 .search {
   width: 100%;
+  min-width: 0;
   min-height: 48px;
-  padding: 0 var(--s4);
+  padding: 0 14px;
+  font-size: 1rem;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .list,
@@ -776,6 +771,20 @@ button.price-btn:hover {
 .list-empty {
   padding: var(--s4);
   color: var(--muted);
+}
+
+.guide-tip {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 0 0 var(--s3);
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+}
+
+.guide-tip .fineprint {
+  flex: 1;
+  min-width: 0;
 }
 
 .guide-hint {
@@ -888,7 +897,7 @@ button.price-btn:hover {
   min-height: 48px;
   padding: 0 var(--s4);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
   font-weight: 600;
   transition: box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
@@ -938,8 +947,8 @@ button.price-btn:hover {
 }
 
 .field-label {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
+  color: var(--muted);
 }
 
 .field-error {
@@ -950,11 +959,15 @@ button.price-btn:hover {
 
 .select {
   width: 100%;
+  min-width: 0;
   min-height: 48px;
-  padding: 0 var(--s3);
+  padding: 0 14px;
+  font-size: 1rem;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .settings-sec {
@@ -1061,11 +1074,15 @@ button.price-btn:hover {
 
 .step-input {
   width: 56px;
+  min-width: 0;
   height: 44px;
   text-align: center;
+  font-size: 1rem;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .confirm {
@@ -1104,12 +1121,6 @@ button.price-btn:hover {
 .toast .btn-ghost {
   color: var(--bg);
   text-decoration: underline;
-}
-
-/* Header: boarding-pass feel */
-.topbar {
-  border-bottom: 1px dashed var(--perf);
-  margin-bottom: var(--s1);
 }
 
 .trip-link {
@@ -1175,7 +1186,7 @@ button.price-btn:hover {
   color: var(--muted);
   text-decoration: none;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   transition: box-shadow var(--t-fast) var(--ease), background var(--t-med) var(--ease-out),
     color var(--t-med) var(--ease-out);
 }
@@ -1210,54 +1221,38 @@ button.price-btn:hover {
   margin: 0;
 }
 
-/* Route transitions (View Transitions API; direction set on <html data-dir>) */
+/* Route transitions (View Transitions API; navigate() in src/lib/router.ts). App bar and tab bar never animate. */
 ::view-transition-group(tabbar),
 ::view-transition-old(tabbar),
-::view-transition-new(tabbar) {
+::view-transition-new(tabbar),
+::view-transition-group(appbar),
+::view-transition-old(appbar),
+::view-transition-new(appbar) {
   animation: none;
 }
 
-::view-transition-old(root),
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(root) {
+  animation: vt-fade-out 150ms var(--ease-out) both;
+}
 ::view-transition-new(root) {
-  animation-duration: var(--t-med);
-  animation-timing-function: var(--ease-out);
+  animation: vt-fade-in 220ms var(--ease-out) both;
 }
 
-:root[data-dir='fwd']::view-transition-old(root) {
-  animation-name: vt-out-left;
-}
-:root[data-dir='fwd']::view-transition-new(root) {
-  animation-name: vt-in-right;
-}
-:root[data-dir='back']::view-transition-old(root) {
-  animation-name: vt-out-right;
-}
-:root[data-dir='back']::view-transition-new(root) {
-  animation-name: vt-in-left;
-}
-
-@keyframes vt-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-}
-@keyframes vt-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-@keyframes vt-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-@keyframes vt-in-left {
-  from {
-    opacity: 0;
-    transform: translateX(-24px);
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }
 
@@ -1329,7 +1324,7 @@ button.price-btn:hover {
 }
 
 .custom-hint a {
-  color: var(--accent);
+  color: var(--accent-fg);
   font-weight: 600;
 }
 
@@ -1401,4 +1396,283 @@ button.price-btn:hover {
   .segment-pill {
     transition: none;
   }
+}
+
+/* ---- Shared primitives (contract section 2): screens use these, never re-style them locally ---- */
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+.input:hover {
+  box-shadow: var(--glow);
+}
+.input.num {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.btn-ghost:hover:not(:disabled) {
+  box-shadow: var(--glow);
+}
+.fineprint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.fineprint a {
+  color: var(--accent-fg);
+  text-decoration: none;
+}
+.fineprint a:hover,
+.fineprint a:focus-visible {
+  text-decoration: underline;
+}
+.caps {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.big-figure {
+  font-family: var(--font-mono);
+  font-size: 2.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+/* Receipt paper card with a zigzag bottom edge */
+.receipt {
+  --tear: 8px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  padding: 1.25rem 1rem 1.75rem;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tear) * 2) var(--tear) repeat-x;
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tear) * 2) var(--tear) repeat-x;
+}
+.receipt hr {
+  border: 0;
+  border-top: 1px dashed var(--paper-line);
+  margin: 0.75rem 0;
+}
+.receipt :focus-visible {
+  outline-color: var(--paper-ink);
+}
+
+/* Segmented control with a sliding pill: <div class="seg" role="tablist"><button role="tab" aria-selected> */
+.seg {
+  position: relative;
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s1);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+}
+.seg > button {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+.seg > button:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.seg > button[aria-selected='true'],
+.seg > button[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: 700;
+}
+.seg-pill {
+  position: absolute;
+  z-index: 0;
+  top: var(--s1);
+  bottom: var(--s1);
+  left: 0;
+  width: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+  pointer-events: none;
+  transition: transform 250ms var(--ease-spring), width 250ms var(--ease-spring);
+}
+.seg:not(:has(.seg-pill)) > button[aria-selected='true'],
+.seg:not(:has(.seg-pill)) > button[aria-pressed='true'] {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* Timeline (day-grouped activity rows) */
+.tl-day {
+  margin: var(--s3) 0 var(--s1);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.tl-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s2) var(--s1) var(--s3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+button.tl-row {
+  cursor: pointer;
+}
+button.tl-row:hover,
+button.tl-row:focus-visible {
+  box-shadow: var(--glow);
+}
+.tl-rail {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+  align-self: stretch;
+}
+.tl-icon {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.tl-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.tl-time {
+  position: relative;
+  z-index: 1;
+  padding: 2px 0;
+  background: var(--bg);
+  font-size: 0.6875rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tl-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+.tl-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tl-sub {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.tl-amt {
+  flex: none;
+  padding-top: var(--s2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tl-chev {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding-top: 7px;
+  color: var(--muted);
+}
+.tl-chev svg {
+  width: 20px;
+  height: 20px;
+}
+/* connector between same-day rows (add .tl-join to every row except the day's last) */
+.tl-row.tl-join::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--s1) + 1.5rem - 1px);
+  top: calc(var(--s2) + 36px);
+  bottom: calc(var(--s2) * -1);
+  width: 2px;
+  background: var(--border);
+}
+
+/* App bar (src/ui/AppBar.tsx) */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: none;
+  margin: 0 calc(-1 * var(--s4));
+  padding: env(safe-area-inset-top) var(--s4) 0;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  view-transition-name: appbar;
+}
+.appbar-inner {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.appbar-back {
+  margin-left: calc(-1 * var(--s2));
+}
+.appbar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.appbar-right {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-right: calc(-1 * var(--s2));
 }

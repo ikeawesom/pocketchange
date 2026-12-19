@@ -43,7 +43,7 @@ export const MAIN_TOUR: TourStep[] = [
     id: 'done-key',
     target: 'pay-done',
     title: 'Done',
-    body: 'Tap Done to collapse the keypad. Then Paid records the payment and updates your wallet.',
+    body: 'Done collapses the keypad. Then Paid records the payment and updates your wallet.',
   },
   {
     id: 'tabs',
@@ -100,14 +100,6 @@ export const MINI_TOURS: Record<string, TourStep[]> = {
       target: 'history-list',
       title: 'Your payments',
       body: 'Tap a payment to see its notes and change, or undo it to put the cash back.',
-    },
-  ],
-  guide: [
-    {
-      id: 'guide-sheet',
-      target: 'guide-sheet',
-      title: 'Know your notes',
-      body: 'Each note and coin is shown in its real colour, with tips on telling similar ones apart.',
     },
   ],
 }

@@ -17,7 +17,7 @@ describe('MAIN_TOUR', () => {
   })
 
   it('targets only anchors that exist on the Pay screen', () => {
-    const ok = ['pay-currency', 'pay-trip', 'pay-guide', 'pay-price', 'pay-options', 'pay-trays', 'pay-done', 'tabbar']
+    const ok = ['pay-currency', 'pay-guide', 'pay-price', 'pay-options', 'pay-trays', 'pay-done', 'tabbar']
     expect(MAIN_TOUR.slice(1, -1).every((s) => ok.includes(s.target!))).toBe(true)
   })
 })
@@ -25,13 +25,17 @@ describe('MAIN_TOUR', () => {
 describe('MINI_TOURS', () => {
   it('has 1-3 targeted steps each; ids unique across all tours', () => {
     const all = [...MAIN_TOUR, ...Object.values(MINI_TOURS).flat()]
-    expect(Object.keys(MINI_TOURS)).toEqual(['trips', 'wallet', 'history', 'guide'])
+    expect(Object.keys(MINI_TOURS)).toEqual(['trips', 'wallet', 'history'])
     for (const steps of Object.values(MINI_TOURS)) {
       expect(steps.length).toBeGreaterThanOrEqual(1)
       expect(steps.length).toBeLessThanOrEqual(3)
       expect(steps.every((s) => s.target && s.title && s.body)).toBe(true)
     }
     expect(new Set(all.map((s) => s.id)).size).toBe(all.length)
+  })
+
+  it('does not use the removed pay-trip anchor', () => {
+    expect(MAIN_TOUR.some((s) => s.target === 'pay-trip')).toBe(false)
   })
 
   it('uses no em dashes', () => {

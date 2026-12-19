@@ -1,7 +1,7 @@
 // Frozen contract for the shared app state (R4 implements it in AppState.tsx; R5-R8 consume it).
 // One Preact context; every mutation persists to storage through src/lib/storage.ts names.
 import type { ComboItem, Wallet } from '../engine/types.ts'
-import type { History, ThemeChoice, Trip, Wallets } from '../model/types.ts'
+import type { Category, History, IsoDay, ThemeChoice, Trip, Wallets } from '../model/types.ts'
 
 export interface PaidInput {
   currency: string
@@ -10,6 +10,7 @@ export interface PaidInput {
   change: ComboItem[]
   override: boolean
   note?: string
+  category?: Category
 }
 
 export interface AppStateValue {
@@ -38,6 +39,9 @@ export interface AppStateValue {
   recordPaid(input: PaidInput): { drift: boolean; id: string }
   /** Removes the payment and returns its cash. null if not found. */
   undoPaid(id: string): { drift: boolean } | null
+  /** Edits note ('' removes), category (null removes) and day (keeps the local time; history re-sorted).
+   *  Never touches wallets. false if not found. */
+  editPayment(id: string, patch: { note?: string; category?: Category | null; day?: IsoDay }): boolean
 
   theme: ThemeChoice
   setTheme(choice: ThemeChoice): void
