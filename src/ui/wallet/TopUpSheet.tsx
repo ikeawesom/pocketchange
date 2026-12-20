@@ -3,6 +3,7 @@ import type { Currency } from '../../data/schema.ts'
 import type { Wallet } from '../../engine/types.ts'
 import { money } from '../../lib/money.ts'
 import { addToWallet, emptyWallet, parseExchanged, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
+import { useAppState } from '../../state/AppState.tsx'
 import { Sheet, useSheetClose } from '../Sheet.tsx'
 import { CountRows } from '../Stepper.tsx'
 import './wallet.css'
@@ -34,13 +35,17 @@ function TopUpFooter({ canSave, onSave }: { canSave: boolean; onSave: () => void
 
 /** Add freshly exchanged notes onto a held wallet: only the new notes are shown and adjusted. */
 export function TopUpSheet({ currency, home, rate, wallet, today, onSave, onClose }: Props) {
+  const { toast } = useAppState()
   const [amount, setAmount] = useState('')
   const [extra, setExtra] = useState<Wallet>(() => emptyWallet(today))
   const canExchange = currency.code !== home.code && Number.isFinite(rate)
   const added = total(extra, currency)
   const merged = addToWallet(wallet, extra, today)
 
-  const footer = <TopUpFooter canSave={added > 0} onSave={() => onSave(merged)} />
+  const footer = <TopUpFooter canSave={added > 0} onSave={() => {
+    onSave(merged)
+    toast('Cash added')
+  }} />
 
   return (
     <Sheet id="wallet-topup" title={`Top up ${currency.code}`} onClose={onClose} footer={footer}>

@@ -1,0 +1,6 @@
+/* Trip switcher pill placed in a page body (Wallet > History) instead of the app bar. */
+.trip-switch.is-inline {
+  flex: none;
+  align-self: flex-start;
+  max-width: 100%;
+}

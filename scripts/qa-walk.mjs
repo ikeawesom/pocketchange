@@ -385,9 +385,9 @@ async function flow6(h) {
   await h.t('wallet.history', async () => {
     await h.go('#/wallet/history')
     await h.shot('history')
-    await page.locator('.wl-filter').click(); await page.waitForSelector('.sheet'); await sleep(500)
+    await page.locator('[data-tour="history-filter"]').click(); await page.waitForSelector('.sheet'); await sleep(500)
     await h.shot('history-filter-sheet')
-    await page.locator('.sheet .list-item', { hasText: 'Phuket' }).click(); await h.sheetGone(); await sleep(400)
+    await page.locator('.sheet .trip-pick-row', { hasText: 'Phuket' }).click(); await h.sheetGone(); await sleep(400)
     await h.shot('history-filter-none')
     const n = await page.locator('.empty').count()
     h.ok('history.one-empty-filtered', n === 1, `.empty count=${n}`)
@@ -485,6 +485,70 @@ async function flow9(h) {
   await context.setOffline(false)
 }
 
+// W plan (QA round 5): toast at top, shared trip switcher in History, trip name placeholder, dashboard card, chart frame, local spend.
+async function flow10(h) {
+  const { page } = h
+  await h.open('#/wallet/history')
+  await h.t('w.history-switcher', async () => {
+    const btn = page.locator('[data-tour="history-filter"]')
+    h.ok('w.history-trigger-is-trip-switch', await btn.evaluate((b) => b.classList.contains('trip-switch')))
+    await btn.click(); await page.waitForSelector('.sheet'); await sleep(500)
+    await h.shot('w-history-sheet')
+    const rows = await page.locator('.sheet .trip-pick-row[role=radio]').count()
+    h.ok('w.history-sheet-radio-rows', rows === 4, `rows=${rows} (All trips + No trip + 2 trips)`)
+    await page.locator('.sheet .trip-pick-row', { hasText: 'Phuket' }).click(); await h.sheetGone(); await sleep(300)
+    const active = await page.evaluate(() => JSON.parse(localStorage.getItem('pocketchange.activeTrip') ?? 'null'))
+    h.ok('w.history-filter-keeps-active-trip', active === 'qa-trip-1', `activeTrip=${active}`)
+  })
+  await h.t('w.toast-top', async () => {
+    await h.open('#/trips/qa-trip-1')
+    await page.locator('.tl-row').first().click(); await page.waitForSelector('.sheet'); await sleep(500)
+    await page.locator('.sheet-foot .btn-danger').click(); await sleep(400)
+    await page.locator('.pay-confirm .btn-danger').click(); await sleep(250)
+    await page.waitForSelector('.toast', { timeout: 3000 })
+    await sleep(400)
+    await h.shot('w-toast')
+    const g = await page.evaluate(() => {
+      const t = document.querySelector('.toast').getBoundingClientRect()
+      const bar = document.querySelector('.appbar').getBoundingClientRect()
+      const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2)
+      return { top: t.top, barBottom: bar.bottom, onTop: !!hit?.closest('.toast') }
+    })
+    h.ok('w.toast-under-appbar', g.top >= g.barBottom - 1 && g.top < g.barBottom + 40 && g.onTop, JSON.stringify(g))
+    await page.locator('.toast').click(); await sleep(500)
+    h.ok('w.toast-tap-dismiss', (await page.locator('.toast').count()) === 0)
+  })
+  await h.t('w.dashboard-card', async () => {
+    await h.open('#/trips/qa-trip-1')
+    await h.shot('w-detail-active')
+    const c = await page.evaluate(() => {
+      const card = document.querySelector('.trips-summary')
+      const cap = card.querySelector('.trips-caps')
+      const meta = card.querySelector('.trips-meta, .trips-pills')
+      const local = card.querySelector('.trips-local')
+      return { cap: cap?.textContent.trim(), capH: cap?.getBoundingClientRect().height, gap: meta ? meta.getBoundingClientRect().top - cap.getBoundingClientRect().bottom : null, local: local?.textContent.trim() ?? null, radioPos: getComputedStyle(card.querySelector('.trips-radio').parentElement).position }
+    })
+    h.ok('w.card-label-active', c.cap === 'Active trip', JSON.stringify(c))
+    h.ok('w.card-row-compact', c.capH <= 30 && (c.gap === null || c.gap <= 16) && c.radioPos === 'absolute', JSON.stringify(c))
+    h.ok('w.card-local-spend', !!c.local && /THB|฿/.test(c.local), `local=${c.local}`)
+    const ch = await page.evaluate(() => ({ panel: !!document.querySelector('.ts-panel'), grid: document.querySelectorAll('.ts-grid, .ts-base').length, hits: [...document.querySelectorAll('.ts-hit')].map((r) => r.getBoundingClientRect()), svgW: document.querySelector('.ts-chart')?.getBoundingClientRect().width }))
+    h.ok('w.chart-frame', ch.panel && ch.grid >= 3, `panel=${ch.panel} grid=${ch.grid}`)
+    h.ok('w.chart-min-7-days', ch.hits.length >= 7, `slots=${ch.hits.length}`)
+    h.ok('w.chart-hit-44', ch.hits.every((r) => r.height >= 44), `minH=${Math.min(...ch.hits.map((r) => r.height))}`)
+    h.ok('w.chart-fills-width', ch.svgW >= 280, `svgW=${ch.svgW}`)
+    await h.open('#/trips/qa-trip-2')
+    await h.shot('w-detail-idle')
+    const cap2 = (await page.locator('.trips-summary .trips-caps').textContent()).trim()
+    h.ok('w.card-label-idle', cap2 === 'Set as active trip', `cap=${cap2}`)
+  })
+  await h.t('w.new-trip-placeholder', async () => {
+    await h.open('#/trips')
+    await page.locator('[aria-label="New trip"]').click(); await page.waitForSelector('.sheet'); await sleep(500)
+    const inp = await page.locator('.sheet input[type=text]').evaluate((i) => ({ v: i.value, ph: i.placeholder }))
+    h.ok('w.trip-name-placeholder', inp.v === '' && inp.ph.length > 0, JSON.stringify(inp))
+  })
+}
+
 const FLOWS = [
   { n: 1, seed: 'fresh', fn: flow1and2 },
   { n: 3, seed: 'seeded', fn: flow3 },
@@ -495,6 +559,7 @@ const FLOWS = [
   { n: 7, seed: 'seeded', fn: flow7 },
   { n: 8, seed: 'seeded', fn: flow8 },
   { n: 9, seed: 'seeded', fn: flow9, chromiumOnly: true, sw: true },
+  { n: 10, seed: 'history', fn: flow10 },
 ]
 
 for (const bname of browserNames) {

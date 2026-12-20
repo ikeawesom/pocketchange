@@ -131,7 +131,11 @@ function CurrencyPage() {
               type="button"
               class="btn btn-primary"
               disabled={manualRate === null}
-              onClick={() => manualRate !== null && rates.setOverride(code, manualRate)}
+              onClick={() => {
+                if (manualRate === null) return
+                rates.setOverride(code, manualRate)
+                app.toast('Rate saved')
+              }}
             >
               Save rate
             </button>
@@ -143,6 +147,7 @@ function CurrencyPage() {
             onClick={() => {
               rates.setOverride(code, null)
               setManual('')
+              app.toast('Using the live rate')
             }}
           >
             <span>Use live rate</span>
@@ -212,6 +217,7 @@ function DataPage() {
     a.click()
     a.remove()
     URL.revokeObjectURL(url)
+    app.toast('Backup saved')
   }
 
   const onFile = async (e: Event) => {
@@ -244,7 +250,9 @@ function DataPage() {
     if (!r.ok) {
       setImportError(r.error)
       setPending(null)
+      return
     }
+    app.toast('Backup restored')
   }
 
   return (

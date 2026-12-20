@@ -16,6 +16,7 @@ import { EmptyState } from '../EmptyState.tsx'
 import { FieldError } from '../FieldError.tsx'
 import { PaymentList } from '../wallet/PaymentList.tsx'
 import { TripStats } from './TripStats.tsx'
+import { localSpend } from './localSpend.ts'
 import { dayOf, formatTripDates, lastDayTotals, paymentsFor, sortTripsNewestFirst, spendSummary, topCategory } from './tripView.ts'
 import './trips.css'
 
@@ -33,7 +34,7 @@ function TripRadio({ trip, active, tourKey }: { trip: Trip | null; active: boole
       type="button"
       role="radio"
       aria-checked={active}
-      aria-label={`Make ${trip?.name ?? 'No trip'} the active trip`}
+      aria-label={active ? `${trip?.name ?? 'No trip'} is the active trip` : `Make ${trip?.name ?? 'No trip'} the active trip`}
       class="trips-radio"
       data-tour={tourKey}
       onClick={() => !active && setActiveTrip(trip?.id ?? null)}
@@ -71,7 +72,11 @@ function HeroCard({ trip, tourKey }: { trip: Trip; tourKey?: string }) {
   const dates = formatTripDates(trip.start, trip.end)
   const top = topCategory(items, home, exponentOf)
   const bars = lastDayTotals(items, home, exponentOf, { end: dayOf(Date.now()) })
-  const max = Math.max(1, ...bars)
+  // Bar scale: floor of 3x the smallest non-zero day (min 1), so a lone payment tops out at ~33% of the
+  // track instead of filling it; with several days the tallest bar still reaches full height.
+  const nonZero = bars.filter((v) => v > 0)
+  const max = Math.max(1, ...bars, nonZero.length ? Math.min(...nonZero) * 3 : 1)
+  const hasCategory = items.some((p) => p.category)
   return (
     <article class="trips-hero">
       <button type="button" class="trips-open" onClick={() => go(`#/trips/${trip.id}`)} aria-label={`Open ${trip.name}`}>
@@ -88,7 +93,7 @@ function HeroCard({ trip, tourKey }: { trip: Trip; tourKey?: string }) {
         </span>
         {count > 0 && (
           <span class="trips-hero-foot">
-            {top ? (
+            {top && hasCategory ? (
               <span class="trips-top">
                 <span class="trips-caps">Top category</span>
                 <span class="trips-top-val">
@@ -144,20 +149,19 @@ function CloseBridge({ to }: { to: { current: (after?: () => void) => void } }) 
 function TripSheet({ trip, onClose }: { trip: Trip | null; onClose: () => void }) {
   const app = useAppState()
   const close = useRef<(after?: () => void) => void>(() => onClose())
-  const [name, setName] = useState(() => {
-    if (trip) return trip.name
-    const code = readJSON('currency', isString, 'THB')
-    return suggestName(code, new Date()).slice(0, TRIP_NAME_MAX)
-  })
+  const [name, setName] = useState(trip?.name ?? '')
+  const placeholder = suggestName(readJSON('currency', isString, 'THB'), new Date()).slice(0, TRIP_NAME_MAX)
   const [start, setStart] = useState(trip?.start ?? '')
   const [end, setEnd] = useState(trip?.end ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const submit = (e: Event) => {
     e.preventDefault()
+    if (!name.trim()) return setError('Give the trip a name')
     try {
       if (trip) {
         app.updateTrip(trip.id, { name, start: start || undefined, end: end || undefined })
+        app.toast('Trip saved')
       } else {
         const input: { name: string; start?: string; end?: string } = { name }
         if (start) input.start = start
@@ -192,10 +196,14 @@ function TripSheet({ trip, onClose }: { trip: Trip | null; onClose: () => void }
             class="input"
             type="text"
             value={name}
+            placeholder={trip ? undefined : placeholder}
             maxLength={TRIP_NAME_MAX}
             required
             aria-invalid={error ? 'true' : undefined}
-            onInput={(e) => setName((e.target as HTMLInputElement).value)}
+            onInput={(e) => {
+              setName((e.target as HTMLInputElement).value)
+              setError(null)
+            }}
           />
         </label>
         <div class="trips-dates-grid">
@@ -219,6 +227,7 @@ function Detail({ tripId }: { tripId: string }) {
   const isNone = tripId === 'none'
   const trip = isNone ? null : (app.trips.find((t) => t.id === tripId) ?? null)
   const { items, total, partial, count } = useSummary(trip?.id ?? null)
+  const local = localSpend(items)
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
@@ -271,14 +280,14 @@ function Detail({ tripId }: { tripId: string }) {
           </div>
         </div>
       )}
-      <section class="trips-hero trips-summary" aria-label="Spent">
-        <div class="trips-summary-top">
-          <span class="trips-caps">Active trip</span>
+      <section class={active ? 'trips-hero trips-summary' : 'trips-hero trips-summary is-idle'} aria-label="Spent">
+        <div class="trips-hero-radio">
           <TripRadio trip={trip} active={active} />
         </div>
-        {dates && <span class="trips-muted">{dates}</span>}
-        {trip && trip.currencies.length > 0 && (
-          <span class="trips-pills">
+        <span class="trips-caps">{active ? 'Active trip' : 'Set as active trip'}</span>
+        {(dates || (trip && trip.currencies.length > 0)) && (
+          <span class="trips-meta">
+            {dates && <span class="trips-muted">{dates}</span>}
             <Pills trip={trip} />
           </span>
         )}
@@ -286,6 +295,9 @@ function Detail({ tripId }: { tripId: string }) {
           <span class="trips-figure">{money(total, app.home)}</span>
           <span class="trips-muted">{plural(count, 'payment', 'payments')}</span>
         </div>
+        {local.length > 0 && (
+          <span class="trips-muted trips-local">{local.map((l) => money(l.spent, l.currency)).join(' · ')}</span>
+        )}
         {partial && <p class="fineprint">Some payments have no exchange rate and are not included.</p>}
       </section>
       {items.length === 0 ? (
@@ -359,7 +371,7 @@ export function TripsScreen({ tripId }: { tripId: string | null }) {
               </span>
             </div>
           )}
-          <div role="radiogroup" aria-label="Active trip" class="trips-list">
+          <div role="group" aria-label="Active trip" class="trips-list">
             {activeTrip && <HeroCard trip={activeTrip} tourKey="trips-active" />}
             {others.map((t) => (
               <TripRow key={t.id} trip={t} active={false} />

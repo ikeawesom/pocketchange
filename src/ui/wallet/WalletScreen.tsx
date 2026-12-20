@@ -14,8 +14,9 @@ import { EmptyState } from '../EmptyState.tsx'
 import { Chip } from '../Chip.tsx'
 import { AppBar } from '../AppBar.tsx'
 import { Screen } from '../Screen.tsx'
-import { ChevronDown, EmptyWalletIcon, Pencil, TopUp } from '../Icons.tsx'
-import { Sheet } from '../Sheet.tsx'
+import { EmptyWalletIcon, Pencil, TopUp } from '../Icons.tsx'
+import { Sheet, useSheetClose } from '../Sheet.tsx'
+import { TripPickList, TripSwitchButton, filterToPick, pickToFilter, type TripPick } from '../TripSwitch.tsx'
 import { EditWalletSheet } from './EditWalletSheet.tsx'
 import { TopUpSheet } from './TopUpSheet.tsx'
 import { PaymentList } from './PaymentList.tsx'
@@ -230,6 +231,21 @@ function Holding() {
   )
 }
 
+function FilterBody({ value, onPick }: { value: TripPick; onPick: (v: TripPick) => void }) {
+  const close = useSheetClose()
+  return (
+    <TripPickList
+      includeAll
+      value={value}
+      ariaLabel="Show payments for"
+      onPick={(v) => {
+        onPick(v)
+        close()
+      }}
+    />
+  )
+}
+
 function HistoryView() {
   const { home, history, trips, activeTrip } = useAppState()
   const [filter, setFilter] = useState<TripFilter>(() =>
@@ -247,24 +263,16 @@ function HistoryView() {
     minorUnits: homeCur.minorUnits,
   })
 
-  const pick = (next: TripFilter) => {
-    setFilter(next)
-    setPicking(false)
-  }
-  const isOn = (k: TripFilter) => k.kind === f.kind && (k.kind !== 'trip' || (f.kind === 'trip' && k.id === f.id))
-
   return (
     <>
-      <button
-        type="button"
-        class="btn wl-filter"
-        data-tour="history-filter"
-        aria-haspopup="dialog"
-        aria-label={`Trip filter: ${label}. Change`}
+      <TripSwitchButton
+        inline
+        label={label}
+        isNone={f.kind === 'none'}
+        tourKey="history-filter"
+        ariaLabel={`Trip filter: ${label}. Change`}
         onClick={() => setPicking(true)}
-      >
-        {label} <ChevronDown />
-      </button>
+      />
 
       {items.length > 0 && (
         <div class="wl-card wl-summary">
@@ -298,27 +306,7 @@ function HistoryView() {
 
       {picking && (
         <Sheet id="history-filter" title="Show payments for" onClose={() => setPicking(false)}>
-          <ul class="list">
-            {([{ kind: 'all' }, { kind: 'none' }] as TripFilter[]).map((k) => (
-              <li key={k.kind}>
-                <button type="button" class="list-item" aria-current={isOn(k) ? 'true' : undefined} onClick={() => pick(k)}>
-                  <span class="list-name">{k.kind === 'all' ? 'All trips' : 'No trip'}</span>
-                </button>
-              </li>
-            ))}
-            {trips.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  class="list-item"
-                  aria-current={isOn({ kind: 'trip', id: t.id }) ? 'true' : undefined}
-                  onClick={() => pick({ kind: 'trip', id: t.id })}
-                >
-                  <span class="list-name">{t.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <FilterBody value={filterToPick(f)} onPick={(v) => setFilter(pickToFilter(v))} />
         </Sheet>
       )}
     </>

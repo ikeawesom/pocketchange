@@ -15,9 +15,14 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 
 const exponentOf = (code: string) => ALL_CURRENCIES.find((c) => c.code === code)?.minorUnits ?? 2
-const BAR_W = 28
-const CHART_H = 160
-const PLOT_H = 130
+const MIN_DAYS = 7
+const SLOT_MIN = 36 // narrowest day slot before the chart scrolls sideways
+const BAR_MAX = 24
+const VIEW_MIN = 320
+const CHART_H = 176
+const PLOT_TOP = 12
+const PLOT_H = 124
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 interface Props {
   items: Payment[]
@@ -27,44 +32,82 @@ interface Props {
 }
 
 function Daily({ items, home, start, end }: Props) {
-  const { days, excluded } = dailyBuckets(items, home, exponentOf, { start, end })
+  const { days, excluded } = dailyBuckets(items, home, exponentOf, { start, end, minDays: MIN_DAYS })
   const [sel, setSel] = useState<string | null>(null)
   if (days.length === 0) return <p class="pay-empty">No payments yet</p>
+  const now = new Date()
   const max = Math.max(1, ...days.map((d) => d.total))
-  const picked = days.find((d) => d.day === sel)
-  const w = days.length * BAR_W
-  const every = Math.ceil(days.length / 8)
+  const ticks = [max, Math.round(max / 2), 0]
+  const labels = ticks.map((t) => money(t, home))
+  const gutter = Math.max(...labels.map((l) => l.length)) * 6 + 10
+  const W = Math.max(days.length * SLOT_MIN + gutter, VIEW_MIN)
+  const slot = (W - gutter - 6) / days.length
+  const barW = Math.min(BAR_MAX, slot - 10)
+  const every = Math.ceil(24 / slot)
+  const base = PLOT_TOP + PLOT_H
+  const latest = [...days].reverse().find((d) => d.total > 0)
+  const picked = days.find((d) => d.day === sel) ?? latest
+  const readout = picked ? `${dayLabel(picked.day, now)}: ${money(picked.total, home)}` : 'No rated spending yet'
   return (
     <>
       <p class="ts-readout caps" aria-live="polite">
-        {picked ? `${dayLabel(picked.day, new Date())}: ${money(picked.total, home)}` : 'Tap a bar for that day'}
+        {readout}
       </p>
       <div class="ts-scroll">
-        <svg class="ts-chart" viewBox={`0 0 ${w} ${CHART_H}`} width={Math.max(w, 280)} height={CHART_H} role="group" aria-label="Spending per day">
+        <svg
+          class="ts-chart"
+          viewBox={`0 0 ${W} ${CHART_H}`}
+          style={{ minWidth: `${days.length * SLOT_MIN + gutter}px` }}
+          role="group"
+          aria-label="Spending per day"
+        >
+          <rect class="ts-panel" x={0} y={0} width={W} height={CHART_H} rx={12} />
+          {ticks.map((t, i) => {
+            const y = PLOT_TOP + PLOT_H - (t / max) * PLOT_H
+            return (
+              <g key={i}>
+                <line class={i === 2 ? 'ts-base' : 'ts-grid'} x1={gutter} x2={W - 6} y1={y} y2={y} />
+                <text class="ts-tick" x={gutter - 6} y={y + 3}>
+                  {labels[i]}
+                </text>
+              </g>
+            )
+          })}
           {days.map((d, i) => {
             const h = d.total > 0 ? Math.max(3, Math.round((d.total / max) * PLOT_H)) : 0
-            const x = i * BAR_W
+            const x = gutter + i * slot
+            const cx = x + slot / 2
+            const month = i === 0 || d.day.slice(8) === '01'
+            const on = picked?.day === d.day
             return (
               <g key={d.day}>
+                {h > 0 ? (
+                  <rect class="ts-bar" data-on={on} x={cx - barW / 2} y={base - h} width={barW} height={h} rx={3} />
+                ) : (
+                  <rect class="ts-stub" data-on={on} x={cx - barW / 2} y={base - 2} width={barW} height={2} rx={1} />
+                )}
+                {/* full-slot, full-height hit target (>= 44px) so empty and short days are still tappable */}
                 <rect
-                  class="ts-bar"
-                  data-on={sel === d.day}
-                  x={x + 4}
-                  y={PLOT_H - h + 4}
-                  width={BAR_W - 8}
-                  height={h}
-                  rx={3}
+                  class="ts-hit"
+                  x={x}
+                  y={0}
+                  width={slot}
+                  height={base + 4}
                   tabIndex={0}
                   role="button"
-                  aria-label={`${dayLabel(d.day, new Date())}: ${money(d.total, home)}`}
+                  aria-label={`${dayLabel(d.day, now)}: ${money(d.total, home)}`}
                   onClick={() => setSel(d.day)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel(d.day))}
                 />
-                {/* wider invisible hit area so empty and short days are still tappable */}
-                <rect x={x} y={0} width={BAR_W} height={PLOT_H + 4} fill="transparent" onClick={() => setSel(d.day)} />
                 {i % every === 0 && (
-                  <text class="ts-axis" x={x + BAR_W / 2} y={CHART_H - 8}>
+                  <text class="ts-axis" x={cx} y={base + 16}>
                     {Number(d.day.slice(8))}
+                  </text>
+                )}
+                {month && (
+                  <text class="ts-axis ts-month" x={cx} y={base + 30}>
+                    {MONTHS[Number(d.day.slice(5, 7)) - 1]}
+                    {d.day.slice(5, 7) === '01' && i > 0 ? ` ${d.day.slice(0, 4)}` : ''}
                   </text>
                 )}
               </g>

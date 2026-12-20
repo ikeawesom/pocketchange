@@ -76,19 +76,24 @@ export function useAppRates(): AppRates {
 }
 
 /** Outer shell: bumping `epoch` remounts everything below, which reloads state and the onboarding check. */
+/** Toast state lives here so a message fired just before a reload (backup restore) survives the remount. */
 export function AppStateProvider({ children }: { children: ComponentChildren }) {
   const [epoch, setEpoch] = useState(0)
+  const [toastMsg, setToastMsg] = useState<{ id: number; message: string } | null>(null)
+  const showToast = useCallback((message: string) => setToastMsg({ id: Date.now(), message }), [])
   return (
-    <Inner key={epoch} reload={() => setEpoch((n) => n + 1)}>
-      {children}
-    </Inner>
+    <>
+      <Inner key={epoch} reload={() => setEpoch((n) => n + 1)} showToast={showToast}>
+        {children}
+      </Inner>
+      {toastMsg && <Toast id={toastMsg.id} message={toastMsg.message} onDismiss={() => setToastMsg(null)} />}
+    </>
   )
 }
 
-function Inner({ children, reload }: { children: ComponentChildren; reload: () => void }) {
+function Inner({ children, reload, showToast }: { children: ComponentChildren; reload: () => void; showToast: (message: string) => void }) {
   const [data, setData] = useState<Data>(load)
   const ref = useRef(data)
-  const [toastMsg, setToastMsg] = useState<{ id: number; message: string } | null>(null)
   const rates = useRates(data.home)
 
   const commit = useCallback((patch: Partial<Data>) => {
@@ -229,15 +234,14 @@ function Inner({ children, reload }: { children: ComponentChildren; reload: () =
         reload()
       },
       toast(message) {
-        setToastMsg({ id: Date.now(), message })
+        showToast(message)
       },
     }
-  }, [data, rates, commit, reload])
+  }, [data, rates, commit, reload, showToast])
 
   return (
     <AppContext.Provider value={value}>
       {children}
-      {toastMsg && <Toast id={toastMsg.id} message={toastMsg.message} onDismiss={() => setToastMsg(null)} />}
     </AppContext.Provider>
   )
 }

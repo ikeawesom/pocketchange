@@ -1,6 +1,7 @@
 import type { Currency } from '../data/schema.ts'
 import { AppBar } from './AppBar.tsx'
-import { ChevronDown, Guide, SwitchIcon } from './Icons.tsx'
+import { ChevronDown, Guide } from './Icons.tsx'
+import { TripSwitchButton } from './TripSwitch.tsx'
 
 interface Props {
   currency: Currency
@@ -14,16 +15,12 @@ export function TopBar({ currency, tripName, onOpen }: Props) {
   return (
     <AppBar
       left={
-        <button
-          type="button"
-          class="trip-switch"
-          aria-haspopup="dialog"
-          aria-label={`Active trip: ${tripName ?? 'No trip'}. Switch trip`}
+        <TripSwitchButton
+          label={tripName ?? 'No trip'}
+          isNone={tripName === null}
+          ariaLabel={`Active trip: ${tripName ?? 'No trip'}. Switch trip`}
           onClick={() => onOpen('trips')}
-        >
-          <span class={`trip-switch-name${tripName === null ? ' is-none' : ''}`}>{tripName ?? 'No trip'}</span>
-          <SwitchIcon />
-        </button>
+        />
       }
       right={
         <>

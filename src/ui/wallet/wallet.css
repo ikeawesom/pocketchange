@@ -73,11 +73,6 @@
   gap: var(--s2);
 }
 
-.wl-filter {
-  align-self: flex-start;
-  min-height: 44px;
-}
-
 .wl-summary strong {
   font-family: var(--font-head);
 }

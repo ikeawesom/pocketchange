@@ -1118,40 +1118,53 @@ button.price-btn:hover {
   left: 0;
   right: 0;
   margin: 0 auto;
-  bottom: calc(56px + var(--s2) + max(var(--s2), env(safe-area-inset-bottom)) + 1px + var(--s3));
-  z-index: 9;
+  top: calc(env(safe-area-inset-top) + 56px + 1px + var(--s2));
+  z-index: 60; /* above sheets (40), below the Paid stamp (100) */
   width: min(448px, calc(100% - 32px));
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--s2);
-  padding: var(--s1) var(--s1) var(--s1) var(--s4);
-  background: var(--text);
-  color: var(--bg);
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
-  animation: toast-in 220ms var(--ease-out);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  cursor: pointer;
+  animation: toast-in 240ms var(--ease-out);
 }
 
 .toast.is-leaving {
   animation: toast-out 180ms var(--ease-in) forwards;
 }
 
+.toast-icon {
+  flex: none;
+  color: var(--ok);
+}
+
+.toast-text {
+  flex: 1;
+  min-width: 0;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(-12px);
   }
 }
 
 @keyframes toast-out {
   to {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(-12px);
   }
 }
 
 .toast .btn-ghost {
-  color: var(--bg);
+  flex: none;
+  color: var(--accent);
   text-decoration: underline;
 }
 

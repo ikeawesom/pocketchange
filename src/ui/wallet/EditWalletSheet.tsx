@@ -4,6 +4,7 @@ import type { Wallet } from '../../engine/types.ts'
 import { money } from '../../lib/money.ts'
 import { toHome } from '../../rates/rates.ts'
 import { parseExchanged, pieceCounts, parseMajor, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
+import { useAppState } from '../../state/AppState.tsx'
 import { FieldError } from '../FieldError.tsx'
 import { Sheet, useSheetClose } from '../Sheet.tsx'
 import { CountRows } from '../Stepper.tsx'
@@ -79,6 +80,7 @@ const sameCounts = (a: Record<string, number>, b: Record<string, number>) => {
 }
 
 export function EditWalletSheet({ currency, home, rate, wallet, lowCash, defaultLow, today, onSave, onStop, onClose }: Props) {
+  const { toast } = useAppState()
   const base: Wallet = wallet ?? { v: 1, counts: {}, updatedOn: today }
   const [draft, setDraft] = useState<Wallet>(base)
   const [low, setLow] = useState(minorToMajor(lowCash, currency.minorUnits))
@@ -103,7 +105,10 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
       canSave={dirty && !lowBad}
       confirming={confirming}
       setConfirming={setConfirming}
-      onSave={() => onSave({ ...draft, updatedOn: today }, lowMinor ?? 0)}
+      onSave={() => {
+        onSave({ ...draft, updatedOn: today }, lowMinor ?? 0)
+        toast('Wallet saved')
+      }}
       onStop={onStop}
     />
   )

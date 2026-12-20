@@ -52,6 +52,23 @@ describe('dailyBuckets', () => {
     expect(r.days.map((d) => d.day)).toEqual(['2026-12-09', '2026-12-10', '2026-12-11'])
     expect(r.days[1].total).toBe(1000)
   })
+  it('pads one payment day to 7 slots ending that day', () => {
+    const r = dailyBuckets([pay({ at: Date.UTC(2026, 11, 10, 12) })], 'SGD', exp, { minDays: 7 }, 0)
+    expect(r.days).toHaveLength(7)
+    expect(r.days[0].day).toBe('2026-12-04')
+    expect(r.days[6]).toEqual({ day: '2026-12-10', total: 1000 })
+  })
+  it('pads forward when the trip start blocks padding backwards', () => {
+    const r = dailyBuckets([pay({ at: Date.UTC(2026, 11, 10, 12) })], 'SGD', exp, { start: '2026-12-08', minDays: 7 }, 0)
+    expect(r.days.map((d) => d.day)).toEqual(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'])
+  })
+  it('leaves a range of 7+ days unchanged and spans month boundaries', () => {
+    const r = dailyBuckets([], 'SGD', exp, { start: '2026-12-28', end: '2027-01-04', minDays: 7 }, 0)
+    expect(r.days).toHaveLength(8)
+    expect(r.days.map((d) => d.day)).toContain('2027-01-01')
+    const p = dailyBuckets([pay({ at: Date.UTC(2027, 0, 2, 12) })], 'SGD', exp, { minDays: 7 }, 0)
+    expect(p.days.map((d) => d.day)).toContain('2026-12-31')
+  })
   it('is empty without payments or range', () => {
     expect(dailyBuckets([], 'SGD', exp).days).toEqual([])
   })

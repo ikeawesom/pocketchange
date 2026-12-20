@@ -32,7 +32,8 @@ export function Onboarding({ payCode, onDone }: Props) {
   const app = useAppState()
   const { cache, overrides } = useAppRates()
   const [step, setStep] = useState<Step>(1)
-  const [tripName, setTripName] = useState(() => suggestName(payCode, new Date()))
+  const [tripName, setTripName] = useState('')
+  const namePlaceholder = suggestName(payCode, new Date()).slice(0, TRIP_NAME_MAX)
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [tripMade, setTripMade] = useState<string | null>(null)
@@ -58,6 +59,7 @@ export function Onboarding({ payCode, onDone }: Props) {
 
   const makeTrip = () => {
     if (tripMade !== null) return go(3)
+    if (!tripName.trim()) return setError('Give the trip a name')
     try {
       app.createTrip({ name: tripName, start: start || undefined, end: end || undefined })
       setTripMade(tripName.trim())
@@ -138,7 +140,8 @@ export function Onboarding({ payCode, onDone }: Props) {
                 maxLength={TRIP_NAME_MAX}
                 autoComplete="off"
                 aria-invalid={error ? 'true' : undefined}
-                value={tripName}
+                placeholder={namePlaceholder}
+                value={tripMade ?? tripName}
                 disabled={tripMade !== null}
                 onInput={(e) => setTripName((e.currentTarget as HTMLInputElement).value)}
               />

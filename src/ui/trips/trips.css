@@ -157,12 +157,15 @@
   gap: 4px;
   height: 36px;
   flex: none;
+  padding: 0 var(--s2);
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
 }
 
 .trips-bar {
   width: 6px;
   border-radius: 3px;
-  background: var(--surface-2);
+  background: var(--border);
 }
 
 .trips-bar.is-on {
@@ -249,15 +252,25 @@
 }
 
 /* Detail summary */
-.trips-summary {
-  padding-top: var(--s2);
+.trips-summary > .trips-caps {
+  padding-right: 44px;
+  min-height: 24px;
 }
 
-.trips-summary-top {
+.trips-summary.is-idle {
+  border-color: var(--border);
+}
+
+.trips-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  margin-right: calc(var(--s2) * -1);
+  gap: var(--s1) var(--s2);
+}
+
+.trips-local {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .trips-sub {

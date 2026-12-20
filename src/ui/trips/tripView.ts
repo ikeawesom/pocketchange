@@ -68,6 +68,12 @@ function addDays(day: string, n: number): string {
   return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`
 }
 
+function daysBetween(a: string, b: string): number {
+  const pa = parts(a)
+  const pb = parts(b)
+  return Math.round((Date.UTC(pb.y, pb.m, pb.d) - Date.UTC(pa.y, pa.m, pa.d)) / 86400000)
+}
+
 export interface DayBucket {
   day: string
   total: number
@@ -76,12 +82,14 @@ export interface DayBucket {
 /**
  * One bucket per day from the first to the last day (trip start/end widen the range when set),
  * empty days included. Payments with no home rate are left out and counted in `excluded`.
+ * `minDays` pads short ranges to that many days: backwards from the last day, but not before the trip
+ * start (the rest goes forwards, normally still within the trip).
  */
 export function dailyBuckets(
   items: Payment[],
   home: string,
   exponentOf: (code: string) => number,
-  range: { start?: string; end?: string } = {},
+  range: { start?: string; end?: string; minDays?: number } = {},
   tzOffsetMin?: number,
 ): { days: DayBucket[]; excluded: number } {
   const totals = new Map<string, number>()
@@ -97,8 +105,15 @@ export function dailyBuckets(
   const keys = [...totals.keys(), ...(range.start ? [range.start] : []), ...(range.end ? [range.end] : [])].sort()
   if (keys.length === 0) return { days: [], excluded }
   const days: DayBucket[] = []
-  const last = keys[keys.length - 1]
-  for (let d = keys[0]; d <= last; d = addDays(d, 1)) days.push({ day: d, total: totals.get(d) ?? 0 })
+  let first = keys[0]
+  let last = keys[keys.length - 1]
+  const need = (range.minDays ?? 0) - (daysBetween(first, last) + 1)
+  if (need > 0) {
+    const back = range.start && first >= range.start ? Math.min(need, daysBetween(range.start, first)) : range.start ? 0 : need
+    first = addDays(first, -back)
+    last = addDays(last, need - back)
+  }
+  for (let d = first; d <= last; d = addDays(d, 1)) days.push({ day: d, total: totals.get(d) ?? 0 })
   return { days, excluded }
 }
 
