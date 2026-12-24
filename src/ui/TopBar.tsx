@@ -29,7 +29,7 @@ export function TopBar({ currency, tripName, onOpen }: Props) {
             class="currency-btn"
             data-tour="pay-currency"
             aria-haspopup="dialog"
-            aria-label={`Currency: ${currency.name} (${currency.code}). Change`}
+            aria-label={`${currency.code} - ${currency.name}. Change currency`}
             onClick={() => onOpen('currency')}
           >
             <span class="currency-code">{currency.code}</span>

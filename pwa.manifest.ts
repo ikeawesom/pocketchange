@@ -1,7 +1,7 @@
 // Web app manifest, kept apart from vite.config.ts so a test can check it.
-// Colours and icons are placeholders until the icon slice (colours are the paper token).
-export const THEME_COLOR = '#F4F1EA'
-export const BACKGROUND_COLOR = '#F4F1EA'
+// Light theme tokens from src/index.css: --surface (the app bar) and --bg (the launch splash).
+export const THEME_COLOR = '#F6F4EF'
+export const BACKGROUND_COLOR = '#ECEBE4'
 
 export const manifest = {
   name: 'PocketChange',

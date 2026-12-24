@@ -3,9 +3,10 @@ import { readJSON, writeJSON } from './storage.ts'
 
 export const isThemeChoice = (v: unknown): v is ThemeChoice => v === 'system' || v === 'light' || v === 'dark'
 
+/** The app bar's --surface, so the status bar blends into it. */
 export const THEME_COLORS = {
-  light: '#F3ECDF',
-  dark: '#12182A',
+  light: '#F6F4EF',
+  dark: '#16223A',
 } as const
 
 /** The meta theme-color for a choice; `systemDark` only matters for 'system'. */

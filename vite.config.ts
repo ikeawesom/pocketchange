@@ -15,16 +15,23 @@ const securityHeaders = Object.fromEntries(
 )
 
 export default defineConfig({
+  // Shown in Settings > Data and privacy, so a bug report can name its build.
+  define: { __BUILD__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev') },
   plugins: [
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      // registered by src/ui/update/updater.ts, which also offers the Refresh bar
+      injectRegister: false,
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest,
       workbox: {
         // Everything the app needs is precached, so it launches with no signal.
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'],
+        globIgnores: ['og.png'], // link previews only
+        // a new version takes over as soon as it is downloaded; the open page offers a refresh
+        skipWaiting: true,
+        clientsClaim: true,
         // Cache-first app shell: a weak signal never stalls launch (DECISIONS.md 2).
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

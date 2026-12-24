@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { BackIcon } from './Icons.tsx'
+import { UpdateBar } from './update/UpdateBar.tsx'
 
 interface AppBarProps {
   title?: string
@@ -25,6 +26,7 @@ export function AppBar({ title, left, onBack, right, tourId }: AppBarProps) {
         {left ?? <h1 class="appbar-title">{title}</h1>}
         {right && <div class="appbar-right">{right}</div>}
       </div>
+      <UpdateBar />
     </header>
   )
 }

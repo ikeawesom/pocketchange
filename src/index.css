@@ -1663,11 +1663,7 @@ button.price-btn:hover {
 }
 .fineprint a {
   color: var(--accent-fg);
-  text-decoration: none;
-}
-.fineprint a:hover,
-.fineprint a:focus-visible {
-  text-decoration: underline;
+  text-decoration: underline; /* colour alone does not mark a link inside text */
 }
 .caps {
   font-family: var(--font-mono);

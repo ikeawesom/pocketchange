@@ -84,7 +84,7 @@ function HeroCard({ trip, tourKey }: { trip: Trip; tourKey?: string }) {
   const max = Math.max(1, ...bars, nonZero.length ? Math.min(...nonZero) * 3 : 1)
   return (
     <article class="trips-hero" data-glide={trip.id}>
-      <button type="button" class="trips-open" onClick={() => go(`#/trips/${trip.id}`)} aria-label={`Open ${trip.name}`}>
+      <button type="button" class="trips-open" onClick={() => go(`#/trips/${trip.id}`)}>
         <span class="trips-hero-name">{trip.name}</span>
         {dates && <span class="trips-muted">{dates}</span>}
         {trip.currencies.length > 0 && (
@@ -126,7 +126,7 @@ function TripRow({ trip, active, tourKey, onPick }: { trip: Trip | null; active:
   const sub = count === 0 ? 'No payments yet' : [dates, plural(count, 'payment', 'payments')].filter(Boolean).join(' · ')
   return (
     <article class="trips-row" data-glide={trip?.id ?? 'none'}>
-      <button type="button" class="trips-open trips-row-open" onClick={() => go(`#/trips/${trip?.id ?? 'none'}`)} aria-label={`Open ${trip?.name ?? 'No trip'}`}>
+      <button type="button" class="trips-open trips-row-open" onClick={() => go(`#/trips/${trip?.id ?? 'none'}`)}>
         <span class="trips-row-text">
           <span class="trips-row-line">
             <span class="trips-row-name">{trip?.name ?? 'No trip'}</span>

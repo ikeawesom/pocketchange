@@ -277,6 +277,7 @@ function DataPage() {
       <button type="button" class="set-link set-link-danger" onClick={() => setConfirmClear(true)}>
         <span>Clear all data</span>
       </button>
+      <p class="fineprint">Version {__BUILD__}</p>
     </Page>
     {pending && (
       <ConfirmDialog

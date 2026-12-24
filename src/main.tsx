@@ -6,7 +6,15 @@ import '@fontsource/jetbrains-mono/latin-400.css'
 import '@fontsource/jetbrains-mono/latin-700.css'
 import './index.css'
 import { App } from './app.tsx'
+import { ErrorBoundary } from './ui/ErrorBoundary.tsx'
+import { updater } from './ui/update/updater.ts'
 import { applyTheme, readTheme } from './lib/theme.ts'
 
 applyTheme(readTheme())
-render(<App />, document.getElementById('app')!)
+render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>,
+  document.getElementById('app')!,
+)
+void updater.start()
