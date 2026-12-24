@@ -1,14 +1,15 @@
 // Settings tab: root category cards -> one sub-page each (swe-design settings-screen format).
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../../data/index.ts'
-import { formatRate, parseRate } from '../../lib/format.ts'
+import { formatRate, parseRate, rateText } from '../../lib/format.ts'
 import { buildBackup, parseBackup, readAllData } from '../../lib/backup.ts'
-import { isString, readJSON } from '../../lib/storage.ts'
+import { payCurrency } from '../../lib/payCurrency.ts'
 import type { BackupSummary, ThemeChoice } from '../../model/types.ts'
 import { ageLabel, ATTRIBUTION_URL, rateFor } from '../../rates/rates.ts'
 import { navigate } from '../../lib/router.ts'
 import { AppBar } from '../AppBar.tsx'
+import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import { FieldError } from '../FieldError.tsx'
 import { Screen } from '../Screen.tsx'
 import { useAppRates, useAppState } from '../../state/AppState.tsx'
@@ -46,17 +47,19 @@ const IconSun = () => (
     <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
   </Svg>
 )
+const IconRefresh = ({ spin }: { spin: boolean }) => (
+  <span class={spin ? 'set-refresh-icon is-spinning' : 'set-refresh-icon'}>
+    <Svg>
+      <path d="M20 11a8 8 0 1 0-2 6" />
+      <path d="M20 4v7h-7" />
+    </Svg>
+  </span>
+)
 const IconShield = () => (
   <Svg>
     <path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" />
   </Svg>
 )
-
-function readCurrentCode(home: string): string {
-  const saved = readJSON('currency', isString, '')
-  if (ALL_CURRENCIES.some((c) => c.code === saved)) return saved
-  return (ALL_CURRENCIES.find((c) => c.code !== home) ?? ALL_CURRENCIES[0]).code
-}
 
 function goRoot() {
   navigate('#/settings')
@@ -73,7 +76,7 @@ function Page({ title, children }: { title: string; children: ComponentChildren 
 function CurrencyPage() {
   const app = useAppState()
   const rates = useAppRates()
-  const code = readCurrentCode(app.home)
+  const code = payCurrency(app.home)
   const cur = ALL_CURRENCIES.find((c) => c.code === code)!
   const same = code === app.home
   const r = rateFor(code, app.home, rates.cache, rates.overrides)
@@ -81,9 +84,8 @@ function CurrencyPage() {
   const manualRate = parseRate(manual)
   const manualBad = manual.trim() !== '' && manualRate === null
 
-  let status = 'No rate yet'
-  if (r.source === 'manual') status = 'Manual rate'
-  else if (rates.cache && rates.cache.base === app.home) status = `Updated ${ageLabel(Date.now() - rates.cache.fetchedAt)}`
+  const cached = rates.cache && rates.cache.base === app.home ? rates.cache : null
+  const updated = cached ? `Updated ${ageLabel(Date.now() - cached.fetchedAt)}` : 'Not downloaded yet'
 
   return (
     <Page title="Currency & rates">
@@ -98,10 +100,19 @@ function CurrencyPage() {
         </select>
       </label>
 
-      <button type="button" class="set-link" disabled={rates.refreshing} onClick={rates.refresh}>
-        <span>{rates.refreshing ? 'Refreshing...' : 'Refresh rates'}</span>
-        <span class="set-link-status">{status}</span>
-      </button>
+      <div class="set-rate">
+        <div class="set-rate-head">
+          <span class="set-rate-line">
+            {same ? `Rates for ${app.home}` : r.source === 'none' ? `No ${code} rate yet` : rateText(app.home, code, r.rate)}
+          </span>
+          {!same && <span class="set-rate-pill">{r.source === 'manual' ? 'Manual' : r.source === 'live' ? 'Live' : 'No rate'}</span>}
+        </div>
+        <span class="set-rate-status">{r.source === 'manual' && cached ? `Live rates ${updated.toLowerCase()}` : updated}</span>
+        <button type="button" class="btn set-rate-refresh" disabled={rates.refreshing} onClick={rates.refresh}>
+          <IconRefresh spin={rates.refreshing} />
+          {rates.refreshing ? 'Refreshing...' : 'Refresh rates'}
+        </button>
+      </div>
       {rates.error && <FieldError>{rates.error}</FieldError>}
 
       {same ? (
@@ -140,18 +151,23 @@ function CurrencyPage() {
               Save rate
             </button>
           </div>
-          <button
-            type="button"
-            class="set-link"
-            disabled={r.source !== 'manual'}
-            onClick={() => {
-              rates.setOverride(code, null)
-              setManual('')
-              app.toast('Using the live rate')
-            }}
-          >
-            <span>Use live rate</span>
-          </button>
+          {r.source === 'manual' && (
+            <>
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  const hasLive = rateFor(code, app.home, rates.cache, {}).source === 'live'
+                  rates.setOverride(code, null)
+                  setManual('')
+                  app.toast(hasLive ? 'Using the live rate' : 'Manual rate removed')
+                }}
+              >
+                Switch back to live rate
+              </button>
+              <p class="fineprint">Your manual rate is used until you switch back.</p>
+            </>
+          )}
         </>
       )}
       <p class="fineprint">
@@ -194,18 +210,6 @@ function DataPage() {
   const [pending, setPending] = useState<{ text: string; summary: BackupSummary } | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
-  const panelRef = useRef<HTMLDivElement>(null)
-  const clearRowRef = useRef<HTMLButtonElement>(null)
-  const returnFocus = useRef(false)
-
-  useEffect(() => {
-    if (confirmClear) panelRef.current?.focus()
-    else if (returnFocus.current) {
-      returnFocus.current = false
-      clearRowRef.current?.focus()
-    }
-  }, [confirmClear])
-
   const exportBackup = () => {
     const now = Date.now()
     const json = JSON.stringify(buildBackup(readAllData(), now), null, 2)
@@ -247,15 +251,16 @@ function DataPage() {
   const doImport = () => {
     if (!pending) return
     const r = app.replaceAll(pending.text)
+    setPending(null)
     if (!r.ok) {
       setImportError(r.error)
-      setPending(null)
       return
     }
     app.toast('Backup restored')
   }
 
   return (
+    <>
     <Page title="Data and privacy">
       <p class="fineprint">Everything stays on this device. No account, no tracking. The only network request is for exchange rates.</p>
 
@@ -269,46 +274,31 @@ function DataPage() {
       </button>
       <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={onFile} />
       {importError && <FieldError>{importError}</FieldError>}
-      {pending && (
-        <div class="set-confirm" role="alertdialog" aria-label="Confirm import">
-          <p class="fineprint">{backupSummaryText(pending.summary)}</p>
-          <p>Replace everything on this phone?</p>
-          <div class="actions">
-            <button type="button" class="btn" onClick={() => setPending(null)}>
-              Cancel
-            </button>
-            <button type="button" class="btn btn-danger" onClick={doImport}>
-              Replace everything
-            </button>
-          </div>
-        </div>
-      )}
-
-      {confirmClear ? (
-        <div class="set-confirm" role="alertdialog" aria-label="Confirm clear all data" tabIndex={-1} ref={panelRef}>
-          <p>Delete everything? Trips, payments, wallets and settings are erased from this phone.</p>
-          <div class="actions">
-            <button
-              type="button"
-              class="btn"
-              onClick={() => {
-                returnFocus.current = true
-                setConfirmClear(false)
-              }}
-            >
-              Cancel
-            </button>
-            <button type="button" class="btn btn-danger" onClick={() => app.clearAll()}>
-              Delete all
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" class="set-link set-link-danger" ref={clearRowRef} onClick={() => setConfirmClear(true)}>
-          <span>Clear all data</span>
-        </button>
-      )}
+      <button type="button" class="set-link set-link-danger" onClick={() => setConfirmClear(true)}>
+        <span>Clear all data</span>
+      </button>
     </Page>
+    {pending && (
+      <ConfirmDialog
+        id="set-import"
+        title="Replace everything on this phone?"
+        body={backupSummaryText(pending.summary)}
+        confirmLabel="Replace"
+        onConfirm={doImport}
+        onCancel={() => setPending(null)}
+      />
+    )}
+    {confirmClear && (
+      <ConfirmDialog
+        id="set-clear"
+        title="Delete everything?"
+        body="Trips, payments, wallets and settings are erased from this phone."
+        confirmLabel="Delete all"
+        onConfirm={() => app.clearAll()}
+        onCancel={() => setConfirmClear(false)}
+      />
+    )}
+    </>
   )
 }
 
@@ -346,7 +336,7 @@ function Card({ id, title, value, icon, tour }: CardProps) {
 function Root() {
   const app = useAppState()
   const rates = useAppRates()
-  const code = readCurrentCode(app.home)
+  const code = payCurrency(app.home)
   const hasManual = code !== app.home && rateFor(code, app.home, rates.cache, rates.overrides).source === 'manual'
   return (
     <Screen class="set-root" bar={<AppBar title="Settings" />}>

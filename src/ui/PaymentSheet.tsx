@@ -7,6 +7,7 @@ import { CATEGORIES, CATEGORY_LABEL, NOTE_MAX } from '../model/types.ts'
 import type { Category, Payment } from '../model/types.ts'
 import { useAppState } from '../state/AppState.tsx'
 import { Chip, denomFor } from './Chip.tsx'
+import { ConfirmDialog } from './ConfirmDialog.tsx'
 import { Sheet, useSheetClose } from './Sheet.tsx'
 import { dayOf } from './trips/tripView.ts'
 import './payments.css'
@@ -40,7 +41,7 @@ interface Props {
 export function PaymentSheet({ payment: p, tripName, onClose }: Props) {
   const { editPayment, undoPaid, toast } = useAppState()
   const [note, setNote] = useState(p.note ?? '')
-  const [category, setCategory] = useState<Category | null>(p.category ?? null)
+  const [category, setCategory] = useState<Category>(p.category ?? 'other')
   const [day, setDay] = useState(dayOf(p.at))
   const [confirming, setConfirming] = useState(false)
   const sheetClose = useRef<(after?: () => void) => void>((after) => after?.())
@@ -50,24 +51,13 @@ export function PaymentSheet({ payment: p, tripName, onClose }: Props) {
     sheetClose.current(onClose)
   }
   const remove = () => {
+    setConfirming(false)
     const r = undoPaid(p.id)
     sheetClose.current(onClose)
-    if (r) toast(r.drift ? 'Payment removed - check your cash' : 'Payment removed - cash returned')
+    if (r) toast(r.drift ? 'Payment removed - check your cash' : 'Payment removed - cash returned', r.drift ? 'warn' : 'ok')
   }
 
-  const footer = confirming ? (
-    <div class="pay-confirm" role="alertdialog" aria-label="Confirm remove">
-      <p>Remove this payment? The cash goes back in your wallet.</p>
-      <div class="actions">
-        <button type="button" class="btn" onClick={() => setConfirming(false)}>
-          Keep
-        </button>
-        <button type="button" class="btn btn-danger" onClick={remove}>
-          Remove payment
-        </button>
-      </div>
-    </div>
-  ) : (
+  const footer = (
     <>
       <div class="actions">
         <button type="button" class="btn" onClick={() => sheetClose.current(onClose)}>
@@ -84,6 +74,7 @@ export function PaymentSheet({ payment: p, tripName, onClose }: Props) {
   )
 
   return (
+    <>
     <Sheet id="payment-sheet" title="Payment" onClose={onClose} footer={footer}>
       <div class="pay-sheet">
         <CloseBridge to={sheetClose} />
@@ -111,9 +102,6 @@ export function PaymentSheet({ payment: p, tripName, onClose }: Props) {
         <div class="field" role="group" aria-label="Category">
           <span class="field-label">Category</span>
           <div class="pay-cats">
-            <button type="button" class="pay-cat" aria-pressed={category === null} onClick={() => setCategory(null)}>
-              None
-            </button>
             {CATEGORIES.map((c) => (
               <button key={c} type="button" class="pay-cat" aria-pressed={category === c} onClick={() => setCategory(c)}>
                 {CATEGORY_LABEL[c]}
@@ -127,5 +115,17 @@ export function PaymentSheet({ payment: p, tripName, onClose }: Props) {
         </label>
       </div>
     </Sheet>
+    {confirming && (
+      <ConfirmDialog
+        id="payment-remove"
+        title="Remove this payment?"
+        body="The cash goes back in your wallet."
+        confirmLabel="Remove"
+        cancelLabel="Keep"
+        onConfirm={remove}
+        onCancel={() => setConfirming(false)}
+      />
+    )}
+    </>
   )
 }

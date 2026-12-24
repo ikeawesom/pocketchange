@@ -31,6 +31,7 @@ const pay = (id, ago, extra = {}) => ({
   handOver: [{ value: 10000, count: 1 }, { value: 1000, count: 2 }], change: [], override: false,
   rate: { home: 'SGD', perHome: 26.26, asOf: NOW }, ...extra,
 })
+const dayAgo = (n) => { const d = new Date(NOW - n * 86400e3); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const SEEDS = {
   fresh: { schema: SCHEMA },
   seeded: { ...common, trips, activeTrip: T1, 'wallet.THB': wallet, rates },
@@ -39,6 +40,11 @@ const SEEDS = {
     history: [pay('h1', 3600e3, { category: 'food', note: 'Pad thai' }), pay('h2', 7200e3, { category: 'transport' }), pay('h3', 90000e3)],
   },
   empty: { ...common },
+  weeks: {
+    ...common, trips: [{ ...trips[0], start: dayAgo(16), end: dayAgo(-3) }, trips[1]], activeTrip: T1, 'wallet.THB': wallet, rates,
+    history: [pay('k1', 60e3), pay('k2', 8 * 86400e3, { price: 30000 }), pay('k3', 15 * 86400e3)],
+  },
+  nocurrency: { ...common, currency: undefined },
 }
 
 const results = []
@@ -128,10 +134,10 @@ async function makeHelper(browser, bname, scheme, flowNo, seed, { blockSW = true
   return h
 }
 
-// Type a price and press Done (Pay screen).
+// Type a price and hide the keypad (Pay screen).
 async function typePrice(h, digits) {
   await h.key(digits)
-  await h.page.locator('.keypad button.key-done').click()
+  await h.page.locator('.key-hide').click()
   await sleep(700)
 }
 
@@ -279,7 +285,7 @@ async function flow4(h) {
     await h.go('#/wallet/history')
     await h.shot('history-after-paid')
     const titles = await page.locator('.tl-title').allTextContents()
-    h.ok('paid.history-entries', titles.length === 2 && titles.includes('Food') && titles.includes('Payment'), `rows=${JSON.stringify(titles)}`)
+    h.ok('paid.history-entries', titles.length === 2 && titles.includes('Food') && titles.includes('Other'), `rows=${JSON.stringify(titles)}`)
   })
 }
 
@@ -319,8 +325,8 @@ async function flow5(h) {
     await page.locator('.tl-row').first().click(); await page.waitForSelector('.sheet'); await sleep(500)
     await page.locator('.sheet-foot .btn-danger').click(); await sleep(400)
     await h.shot('payment-remove-confirm')
-    await h.checkRow('payment.confirm-actions', '.pay-confirm', ['Keep', 'Remove payment'])
-    await page.locator('.pay-confirm .btn-danger').click(); await h.sheetGone(); await sleep(500)
+    await h.checkRow('payment.confirm-actions', '.dialog', ['Keep', 'Remove'])
+    await page.locator('.dialog .btn-danger').click(); await h.sheetGone(); await sleep(500)
     await h.shot('payment-removed')
     const s2 = await h.walletSum()
     h.ok('payment.wallet-restored', s0 !== null && s2 === s0, `wallet before=${s0} after remove=${s2}`)
@@ -423,11 +429,11 @@ async function flow7(h) {
       await h.t('settings.clear-confirm', async () => {
         await page.locator('.set-link-danger').click(); await sleep(500)
         await h.shot('settings-clear-confirm')
-        const rows = await h.actions('.set-confirm')
+        const rows = await h.actions('.dialog')
         h.ok('clear.confirm-actions', !!rows && rows.length === 1 && rows[0].buttons.some((b) => b.danger) && rows[0].buttons.length === 2 && rows[0].buttons[0].left < rows[0].buttons[1].left,
           JSON.stringify(rows?.[0]?.buttons.map((b) => b.text)))
-        await page.locator('.set-confirm .actions .btn:not(.btn-danger)').click(); await sleep(500)
-        h.ok('clear.cancelled', (await page.locator('.set-confirm').count()) === 0)
+        await page.locator('.dialog .actions .btn:not(.btn-danger)').click(); await sleep(500)
+        h.ok('clear.cancelled', (await page.locator('.dialog').count()) === 0)
       })
     }
   }
@@ -437,27 +443,21 @@ async function flow8(h) {
   const { page } = h
   await h.open('#/settings')
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('pc:tour', { detail: 'reset' })))
-  await page.waitForSelector('.toast', { timeout: 3000 })
-  await sleep(100)
-  await h.shot('toast-100ms')
+  await page.waitForSelector('.confirm-pop', { timeout: 3000 })
   await sleep(500)
-  await h.shot('toast-visible')
-  const m = await page.evaluate(() => ({ t: document.querySelector('.toast')?.getBoundingClientRect().bottom, b: document.querySelector('.tabbar')?.getBoundingClientRect().top }))
-  h.ok('toast.above-tabbar', m.t !== undefined && m.b !== undefined && m.t <= m.b + 0.5, `toast bottom=${r1(m.t)} tabbar top=${r1(m.b)}`)
+  await h.shot('badge-visible')
+  // Taps outside the card must reach the page.
+  const through = await page.evaluate(() => !document.elementFromPoint(20, 300)?.closest('.confirm-pop-wrap'))
+  h.ok('badge.does-not-block', through)
   const t0 = Date.now()
   let leaving = false
-  while (Date.now() - t0 < 9000) {
-    if (await page.locator('.toast.is-leaving').count()) { leaving = true; break }
+  while (Date.now() - t0 < 4000) {
+    if (await page.locator('.confirm-pop.is-leaving').count()) { leaving = true; break }
     await sleep(20)
   }
-  if (!leaving) return h.ok('toast.animates-out', false, 'never saw .toast.is-leaving within 9s')
-  await sleep(40)
-  const stillThere = await page.locator('.toast').count()
-  await h.shot('toast-leaving')
-  const t1 = Date.now()
-  while (Date.now() - t1 < 2500 && (await page.locator('.toast').count())) await sleep(20)
-  const gone = (await page.locator('.toast').count()) === 0
-  h.ok('toast.animates-out', stillThere === 1 && gone, `inDomAtLeaveStart+40ms=${stillThere} goneAfter=${Date.now() - t1}ms`)
+  h.ok('badge.animates-out', leaving, `after ${Date.now() - t0}ms`)
+  await page.waitForSelector('.confirm-pop', { state: 'detached', timeout: 2500 })
+  h.ok('badge.gone', true)
 }
 
 async function flow9(h) {
@@ -500,23 +500,16 @@ async function flow10(h) {
     const active = await page.evaluate(() => JSON.parse(localStorage.getItem('pocketchange.activeTrip') ?? 'null'))
     h.ok('w.history-filter-keeps-active-trip', active === 'qa-trip-1', `activeTrip=${active}`)
   })
-  await h.t('w.toast-top', async () => {
+  await h.t('w.badge-after-remove', async () => {
     await h.open('#/trips/qa-trip-1')
     await page.locator('.tl-row').first().click(); await page.waitForSelector('.sheet'); await sleep(500)
     await page.locator('.sheet-foot .btn-danger').click(); await sleep(400)
-    await page.locator('.pay-confirm .btn-danger').click(); await sleep(250)
-    await page.waitForSelector('.toast', { timeout: 3000 })
+    await page.locator('.dialog .btn-danger').click()
+    await page.waitForSelector('.confirm-pop', { timeout: 3000 })
     await sleep(400)
-    await h.shot('w-toast')
-    const g = await page.evaluate(() => {
-      const t = document.querySelector('.toast').getBoundingClientRect()
-      const bar = document.querySelector('.appbar').getBoundingClientRect()
-      const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2)
-      return { top: t.top, barBottom: bar.bottom, onTop: !!hit?.closest('.toast') }
-    })
-    h.ok('w.toast-under-appbar', g.top >= g.barBottom - 1 && g.top < g.barBottom + 40 && g.onTop, JSON.stringify(g))
-    await page.locator('.toast').click(); await sleep(500)
-    h.ok('w.toast-tap-dismiss', (await page.locator('.toast').count()) === 0)
+    await h.shot('w-badge')
+    await page.locator('.confirm-pop').click(); await sleep(500)
+    h.ok('w.badge-tap-dismiss', (await page.locator('.confirm-pop').count()) === 0)
   })
   await h.t('w.dashboard-card', async () => {
     await h.open('#/trips/qa-trip-1')
@@ -533,7 +526,7 @@ async function flow10(h) {
     h.ok('w.card-local-spend', !!c.local && /THB|฿/.test(c.local), `local=${c.local}`)
     const ch = await page.evaluate(() => ({ panel: !!document.querySelector('.ts-panel'), grid: document.querySelectorAll('.ts-grid, .ts-base').length, hits: [...document.querySelectorAll('.ts-hit')].map((r) => r.getBoundingClientRect()), svgW: document.querySelector('.ts-chart')?.getBoundingClientRect().width }))
     h.ok('w.chart-frame', ch.panel && ch.grid >= 3, `panel=${ch.panel} grid=${ch.grid}`)
-    h.ok('w.chart-min-7-days', ch.hits.length >= 7, `slots=${ch.hits.length}`)
+    h.ok('w.chart-has-slots', ch.hits.length >= 1, `slots=${ch.hits.length}`)
     h.ok('w.chart-hit-44', ch.hits.every((r) => r.height >= 44), `minH=${Math.min(...ch.hits.map((r) => r.height))}`)
     h.ok('w.chart-fills-width', ch.svgW >= 280, `svgW=${ch.svgW}`)
     await h.open('#/trips/qa-trip-2')
@@ -549,6 +542,149 @@ async function flow10(h) {
   })
 }
 
+// X plan (QA round 6): start currency, keypad arrow, PAID + confetti, trip glide, weekly chart, dialogs, rate card.
+async function flow11(h) {
+  const { page } = h
+  await h.open('#/pay')
+  await h.t('x.keypad-arrow', async () => {
+    const g = await page.evaluate(() => {
+      const q = (s) => document.querySelector(s)?.getBoundingClientRect()
+      const k = q('.keypad .key'), last = [...document.querySelectorAll('.keypad .key')][2].getBoundingClientRect(), a = q('.key-hide')
+      const range = document.createRange(); range.selectNodeContents(document.querySelector('.price'))
+      const price = range.getBoundingClientRect(), bar = q('.appbar'), rate = q('.rates-line')
+      return { done: document.querySelectorAll('.key-done').length, aw: a.width, ah: a.height, above: a.bottom <= k.top + 1, right: Math.abs(a.right - last.right), over: price.top - bar.bottom, under: rate.top - price.bottom, dis: document.querySelector('.key-hide').disabled }
+    })
+    h.ok('x.no-done-key', g.done === 0)
+    h.ok('x.arrow-44-right-above', g.aw >= 44 && g.ah >= 44 && g.above && g.right <= 8, JSON.stringify(g))
+    h.ok('x.amount-spacing', g.over >= 14 && g.under >= 8, `above=${r1(g.over)} below=${r1(g.under)}`)
+    h.ok('x.arrow-disabled-empty', g.dis)
+  })
+  await h.t('x.paid', async () => {
+    await typePrice(h, '35')
+    await page.locator('.pay-bar-paid').click(); await page.waitForSelector('.sheet'); await sleep(400)
+    await page.locator('.sheet-foot .btn-primary').click()
+    await page.waitForSelector('.paid-stamp', { timeout: 3000 }); await sleep(450)
+    await h.shot('x-paid-confetti')
+    const c = await page.evaluate(() => {
+      const cv = [...document.querySelectorAll('canvas')].pop()
+      const w = document.querySelector('.paid-stamp-wrap').getBoundingClientRect()
+      if (!cv) return null
+      const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
+      let n = 0
+      for (let i = 3; i < d.length; i += 4) if (d[i]) n++
+      return { painted: n, w: w.width, h: w.height, top: w.top, vw: innerWidth, vh: innerHeight }
+    })
+    h.ok('x.confetti-painted', !!c && c.painted > 200, JSON.stringify(c))
+    h.ok('x.stamp-covers-screen', !!c && c.w >= c.vw && c.h >= c.vh && c.top <= 0, JSON.stringify(c))
+    await page.mouse.click(187, 300)
+    await h.sheetGone(900)
+    await sleep(1500)
+    const n = await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('pocketchange.history')); return { len: x.length, cat: x[0].category } })
+    h.ok('x.tap-skips-once', n.len === 4, JSON.stringify(n))
+    h.ok('x.default-category-other', n.cat === 'other', JSON.stringify(n))
+  })
+  await h.t('x.weeks', async () => {
+    await h.open('#/trips/qa-trip-1')
+    await h.shot('x-week-current')
+    const read = () => page.evaluate(() => {
+      const svg = document.querySelector('.ts-chart').getBoundingClientRect()
+      return { letters: [...document.querySelectorAll('.ts-axis')].map((e) => e.textContent.trim()).join(' '), readout: document.querySelector('.ts-readout')?.textContent, w: svg.width, right: svg.right, sw: document.querySelector('.main').scrollWidth - document.querySelector('.main').clientWidth, hits: document.querySelectorAll('.ts-hit').length }
+    })
+    const a = await read()
+    h.ok('x.week-letters', /M.*T.*W.*T.*F.*S.*S/.test(a.letters), a.letters)
+    h.ok('x.week-no-scroll', a.sw <= 0 && a.right <= 375, JSON.stringify(a))
+    const prev = page.locator('[aria-label="Previous week"]'), next = page.locator('[aria-label="Next week"]')
+    let back = 0
+    while (!(await prev.isDisabled()) && back < 10) { await prev.click(); await sleep(150); back++ }
+    const first = await read()
+    await h.shot('x-week-first')
+    h.ok('x.week-prev-stops', back >= 2 && back <= 3, `clicks=${back} ${first.letters}`)
+    h.ok('x.week-first-dimmed', first.hits <= 7, `tappable=${first.hits}`)
+    let fwd = 0
+    while (!(await next.isDisabled()) && fwd < 10) { await next.click(); await sleep(150); fwd++ }
+    h.ok('x.week-next-stops', fwd >= back && fwd <= back + 1, `clicks=${fwd}`)
+  })
+  await h.t('x.dialog-over-sheet', async () => {
+    await page.locator('.tl-row').first().click(); await page.waitForSelector('.sheet'); await sleep(500)
+    await page.locator('.sheet-foot .btn-danger').click(); await sleep(400)
+    await h.shot('x-dialog-over-sheet')
+    const f = await page.evaluate(() => document.activeElement?.textContent.trim())
+    h.ok('x.dialog-focus-cancel', f === 'Keep', `focus=${f}`)
+    await page.keyboard.press('Escape'); await sleep(500)
+    h.ok('x.esc-closes-only-dialog', (await page.locator('.dialog').count()) === 0 && (await page.locator('.sheet').count()) === 1)
+    await page.keyboard.press('Escape'); await h.sheetGone()
+  })
+  await h.t('x.trip-glide', async () => {
+    await h.open('#/trips')
+    await h.shot('x-trips-list')
+    const hero = () => page.evaluate(() => {
+      const e = document.querySelector('.trips-hero')
+      return { name: e.querySelector('.trips-hero-name').textContent, top: e.getBoundingClientRect().top, moving: e.getAnimations().length, bar: !!document.elementFromPoint(187, 20)?.closest('.appbar') }
+    })
+    await page.locator('.trips-row .trips-radio').first().evaluate((b) => b.click())
+    await sleep(60)
+    const mid = await hero()
+    await h.shot('x-trip-glide-mid')
+    await sleep(900)
+    const end = await hero()
+    h.ok('x.trip-glide-runs', mid.name === end.name && mid.moving > 0 && mid.top > end.top + 1 && mid.bar, `mid=${JSON.stringify(mid)} end=${JSON.stringify(end)}`)
+    h.ok('x.trip-glide-settles', end.moving === 0)
+  })
+  await h.t('x.delete-trip', async () => {
+    await h.open('#/trips/qa-trip-2')
+    await page.locator('[aria-label="Delete trip"]').click(); await sleep(400)
+    await h.shot('x-delete-trip')
+    await h.checkRow('x.delete-trip-dialog', '.dialog', ['Cancel', 'Delete trip'])
+    await page.locator('.dialog .btn-danger').click(); await sleep(900)
+    h.ok('x.trip-deleted', (await page.evaluate(() => location.hash)) === '#/trips' && (await page.evaluate(() => JSON.parse(localStorage.getItem('pocketchange.trips')).length)) === 1)
+  })
+  await h.t('x.stop-tracking', async () => {
+    await h.open('#/wallet/holding')
+    await page.locator('[aria-label="Edit THB"]').click(); await page.waitForSelector('.sheet'); await sleep(500)
+    await page.locator('.sheet-foot .btn-danger').click(); await sleep(400)
+    await h.checkRow('x.stop-dialog', '.dialog', ['Keep it', 'Stop tracking'])
+    await page.locator('.dialog .btn-danger').click(); await h.sheetGone(); await sleep(200)
+    h.ok('x.stopped', (await h.walletSum()) === null)
+  })
+  await h.t('x.rate-card', async () => {
+    await h.open('#/settings/currency')
+    const back = page.locator('button', { hasText: 'Switch back to live rate' })
+    h.ok('x.no-live-button-when-live', (await back.count()) === 0)
+    const b = await page.locator('button', { hasText: 'Refresh rates' }).evaluate((e) => { const c = getComputedStyle(e); return { bw: parseFloat(c.borderTopWidth), svg: !!e.querySelector('svg'), h: e.getBoundingClientRect().height } })
+    h.ok('x.refresh-looks-like-button', b.bw >= 1 && b.svg && b.h >= 44, JSON.stringify(b))
+    await page.locator('input[placeholder="e.g. 26.1"]').fill('25')
+    await page.locator('button', { hasText: 'Save rate' }).click(); await sleep(1900)
+    await h.shot('x-rate-manual')
+    h.ok('x.live-button-when-manual', (await back.count()) === 1)
+    await back.click(); await sleep(400)
+    h.ok('x.live-restored', (await back.count()) === 0)
+  })
+}
+
+async function flow12(h) {
+  const { page } = h
+  await h.open('#/pay')
+  const code = (await page.locator('.currency-code').textContent()).trim()
+  h.ok('x.pay-starts-at-home', code === 'SGD', `code=${code}`)
+}
+
+async function flow13(h) {
+  const { page } = h
+  await h.t('x.onboarding-cash-currency', async () => {
+    await h.open('#/pay')
+    await page.locator('.onb .actions .btn-primary').click(); await sleep(400)
+    await page.locator('.onb .actions .btn:not(.btn-primary)').click(); await sleep(400)
+    const start = await page.locator('.onb select').inputValue()
+    await page.locator('.onb select').selectOption('JPY'); await sleep(200)
+    await page.locator('.onb .step-btn:not(:disabled)').last().click(); await sleep(200)
+    await h.shot('x-onb-cash')
+    await page.locator('.onb .actions .btn-primary').click(); await sleep(400)
+    await page.locator('.onb .actions .btn-primary').click(); await page.waitForSelector('.onb', { state: 'detached' }); await sleep(400)
+    const code = (await page.locator('.currency-code').textContent()).trim()
+    h.ok('x.pay-starts-at-cash-currency', start === 'SGD' && code === 'JPY', `step3 default=${start} pay=${code}`)
+  })
+}
+
 const FLOWS = [
   { n: 1, seed: 'fresh', fn: flow1and2 },
   { n: 3, seed: 'seeded', fn: flow3 },
@@ -560,21 +696,35 @@ const FLOWS = [
   { n: 8, seed: 'seeded', fn: flow8 },
   { n: 9, seed: 'seeded', fn: flow9, chromiumOnly: true, sw: true },
   { n: 10, seed: 'history', fn: flow10 },
+  { n: 11, seed: 'weeks', fn: flow11 },
+  { n: 12, seed: 'nocurrency', fn: flow12 },
+  { n: 13, seed: 'fresh', fn: flow13 },
 ]
+
+// Independent browser contexts run JOBS at a time.
+const JOBS = Number(args.find((a) => a.startsWith('--jobs='))?.slice(7) ?? 4)
+async function runPool(tasks) {
+  let i = 0
+  await Promise.all(Array.from({ length: Math.min(JOBS, tasks.length) }, async () => { while (i < tasks.length) await tasks[i++]() }))
+}
 
 for (const bname of browserNames) {
   const engine = ENGINES[bname]
   if (!engine) { console.error('unknown browser', bname); process.exit(2) }
   const browser = await engine.launch()
+  const tasks = []
   for (const scheme of ['light', 'dark']) {
     for (const f of FLOWS) {
       if (only && !only.includes(f.n)) continue
       if (f.chromiumOnly && bname !== 'chromium') continue
-      const h = await makeHelper(browser, bname, scheme, f.n, SEEDS[f.seed], { blockSW: !f.sw })
-      try { await f.fn(h) } catch (e) { h.ok('flow-crash', false, String(e.message ?? e).split('\n')[0].slice(0, 160)); await h.shot('crash') }
-      finally { await h.close() }
+      tasks.push(async () => {
+        const h = await makeHelper(browser, bname, scheme, f.n, SEEDS[f.seed], { blockSW: !f.sw })
+        try { await f.fn(h) } catch (e) { h.ok('flow-crash', false, String(e.message ?? e).split('\n')[0].slice(0, 160)); await h.shot('crash') }
+        finally { await h.close() }
+      })
     }
   }
+  await runPool(tasks)
   await browser.close()
 }
 

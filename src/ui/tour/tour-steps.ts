@@ -42,8 +42,8 @@ export const MAIN_TOUR: TourStep[] = [
   {
     id: 'done-key',
     target: 'pay-done',
-    title: 'Done',
-    body: 'Done collapses the keypad. Then Paid records the payment and updates your wallet.',
+    title: 'Hide the keypad',
+    body: 'Tap the arrow above the keys to see the whole plan. Then Paid records the payment and updates your wallet.',
   },
   {
     id: 'tabs',

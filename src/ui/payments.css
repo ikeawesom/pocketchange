@@ -64,15 +64,6 @@
   border-color: var(--accent);
   font-weight: 700;
 }
-.pay-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-}
-.pay-confirm p {
-  margin: 0;
-}
-
 /* Trip stats */
 .ts {
   display: flex;
@@ -84,9 +75,21 @@
   min-height: 1.4em;
   text-align: center;
 }
-.ts-scroll {
-  overflow-x: auto;
-  padding-bottom: var(--s1);
+.ts-week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.ts-week .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+}
+.ts-week-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-align: center;
 }
 .ts-chart {
   display: block;
@@ -139,8 +142,11 @@
 .ts-tick {
   text-anchor: end;
 }
-.ts-month {
+.ts-letter {
   font-weight: 700;
+}
+.ts-out {
+  opacity: 0.35;
 }
 .ts-cats {
   display: flex;

@@ -50,6 +50,6 @@ export interface AppStateValue {
   replaceAll(dataJson: string): { ok: true } | { ok: false; error: string }
   clearAll(): void
 
-  /** Transient message at the bottom of the screen. */
-  toast(message: string): void
+  /** Transient centre badge. 'warn' (stays longer) is for anything the user must act on. */
+  toast(message: string, tone?: 'ok' | 'warn'): void
 }

@@ -27,7 +27,6 @@ import { useTourState } from './ui/tour/use-tour-state.ts'
 
 type SheetName = 'currency' | 'guide' | 'paid' | 'trips' | null
 
-const DEFAULT_CODE = 'THB'
 const known = (code: string) => ALL_CURRENCIES.some((c) => c.code === code)
 const byCode = (code: string) => ALL_CURRENCIES.find((c) => c.code === code) ?? ALL_CURRENCIES[0]
 
@@ -35,10 +34,12 @@ function Shell() {
   const app = useAppState()
   const rates = useAppRates()
   const { home } = app
-  const [code, setCode] = useState(() => {
-    const saved = readJSON('currency', isString, DEFAULT_CODE)
-    return known(saved) ? saved : DEFAULT_CODE
+  // null = nothing saved yet, so Pay follows the home currency.
+  const [picked, setPicked] = useState<string | null>(() => {
+    const saved = readJSON('currency', isString, '')
+    return known(saved) ? saved : null
   })
+  const code = picked ?? home
   const [input, setInput] = useState('')
   const [optIdx, setOptIdx] = useState(0)
   // "My own" hand-over: not persisted, cleared at price 0 and on currency change.
@@ -105,7 +106,7 @@ function Shell() {
 
   const pickCurrency = (next: string) => {
     if (next !== code) {
-      setCode(next)
+      setPicked(next)
       writeJSON('currency', next)
     }
     setInput('')
@@ -117,7 +118,11 @@ function Shell() {
 
   const close = () => setSheet(null)
 
-  const finishOnboarding = () => {
+  const finishOnboarding = (cashCode: string | null) => {
+    if (cashCode) {
+      setPicked(cashCode)
+      writeJSON('currency', cashCode)
+    }
     writeJSON('onboarding', 'done')
     setOnboarding(false)
     navigate('#/pay', { replace: true })

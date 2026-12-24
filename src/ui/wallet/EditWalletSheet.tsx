@@ -1,10 +1,11 @@
-import { useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import type { Currency } from '../../data/schema.ts'
 import type { Wallet } from '../../engine/types.ts'
 import { money } from '../../lib/money.ts'
 import { toHome } from '../../rates/rates.ts'
 import { parseExchanged, pieceCounts, parseMajor, proposeOpening, setCount, total } from '../../wallet/wallet.ts'
 import { useAppState } from '../../state/AppState.tsx'
+import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import { FieldError } from '../FieldError.tsx'
 import { Sheet, useSheetClose } from '../Sheet.tsx'
 import { CountRows } from '../Stepper.tsx'
@@ -31,30 +32,16 @@ interface FooterProps {
   code: string
   showStop: boolean
   canSave: boolean
-  confirming: boolean
-  setConfirming: (v: boolean) => void
+  /** Receives the Sheet's animated close, for the confirm dialog that sits outside the Sheet. */
+  closeRef: { current: (after?: () => void) => void }
+  onAskStop: () => void
   onSave: () => void
-  onStop: () => void
 }
 
 /** Sheet footer; its own component so it can reach the Sheet's animated close. */
-function EditFooter({ code, showStop, canSave, confirming, setConfirming, onSave, onStop }: FooterProps) {
+function EditFooter({ code, showStop, canSave, closeRef, onAskStop, onSave }: FooterProps) {
   const close = useSheetClose()
-  if (confirming) {
-    return (
-      <>
-        <p class="fineprint">Stop tracking {code} cash? Your counts will be deleted from this device.</p>
-        <div class="actions">
-          <button type="button" class="btn" onClick={() => setConfirming(false)}>
-            Keep it
-          </button>
-          <button type="button" class="btn btn-danger" onClick={() => close(onStop)}>
-            Yes, stop tracking
-          </button>
-        </div>
-      </>
-    )
-  }
+  closeRef.current = close
   return (
     <>
       <div class="actions">
@@ -66,7 +53,7 @@ function EditFooter({ code, showStop, canSave, confirming, setConfirming, onSave
         </button>
       </div>
       {showStop && (
-        <button type="button" class="btn btn-danger btn-block" onClick={() => setConfirming(true)}>
+        <button type="button" class="btn btn-danger btn-block" onClick={onAskStop}>
           Stop tracking {code}
         </button>
       )}
@@ -86,6 +73,7 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
   const [low, setLow] = useState(minorToMajor(lowCash, currency.minorUnits))
   const [amount, setAmount] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const closeRef = useRef<(after?: () => void) => void>(() => {})
 
   const trimmed = low.trim()
   const lowMinor = trimmed === '' ? 0 : parseMajor(trimmed, currency.minorUnits)
@@ -103,17 +91,17 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
       code={currency.code}
       showStop={!!wallet}
       canSave={dirty && !lowBad}
-      confirming={confirming}
-      setConfirming={setConfirming}
+      closeRef={closeRef}
+      onAskStop={() => setConfirming(true)}
       onSave={() => {
         onSave({ ...draft, updatedOn: today }, lowMinor ?? 0)
         toast('Wallet saved')
       }}
-      onStop={onStop}
     />
   )
 
   return (
+    <>
     <Sheet id="wallet-edit" title={`${currency.code} wallet`} onClose={onClose} footer={footer}>
       <div class="wallet-total">
         <strong class="wallet-sum">{money(sum, currency.code)}</strong>
@@ -162,5 +150,23 @@ export function EditWalletSheet({ currency, home, rate, wallet, lowCash, default
         {lowBad && <FieldError>Enter an amount in {currency.code}, up to {currency.minorUnits} decimals.</FieldError>}
       </div>
     </Sheet>
+    {confirming && (
+      <ConfirmDialog
+        id="wallet-stop"
+        title={`Stop tracking ${currency.code} cash?`}
+        body="Your counts will be deleted from this device."
+        confirmLabel="Stop tracking"
+        cancelLabel="Keep it"
+        onConfirm={() => {
+          setConfirming(false)
+          closeRef.current(() => {
+            onStop()
+            toast(`Stopped tracking ${currency.code}`)
+          })
+        }}
+        onCancel={() => setConfirming(false)}
+      />
+    )}
+    </>
   )
 }

@@ -53,7 +53,7 @@ export function PayScreen(p: Props) {
   const [kpOpen, setKpOpen] = useState(true)
   const hasResult = price > 0 && result.options.length > 0
   const collapsed = hasResult && !kpOpen
-  // Motion plays only on settle (Done, option switch, My own pick, currency change), never per keystroke.
+  // Motion plays only on settle (hide keypad, option switch, My own pick, currency change), never per keystroke.
   const [settleN, setSettleN] = useState(0)
   const [settled, setSettled] = useState(false)
   const settle = () => {

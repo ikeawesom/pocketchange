@@ -68,12 +68,6 @@ function addDays(day: string, n: number): string {
   return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`
 }
 
-function daysBetween(a: string, b: string): number {
-  const pa = parts(a)
-  const pb = parts(b)
-  return Math.round((Date.UTC(pb.y, pb.m, pb.d) - Date.UTC(pa.y, pa.m, pa.d)) / 86400000)
-}
-
 export interface DayBucket {
   day: string
   total: number
@@ -82,14 +76,12 @@ export interface DayBucket {
 /**
  * One bucket per day from the first to the last day (trip start/end widen the range when set),
  * empty days included. Payments with no home rate are left out and counted in `excluded`.
- * `minDays` pads short ranges to that many days: backwards from the last day, but not before the trip
- * start (the rest goes forwards, normally still within the trip).
  */
 export function dailyBuckets(
   items: Payment[],
   home: string,
   exponentOf: (code: string) => number,
-  range: { start?: string; end?: string; minDays?: number } = {},
+  range: { start?: string; end?: string } = {},
   tzOffsetMin?: number,
 ): { days: DayBucket[]; excluded: number } {
   const totals = new Map<string, number>()
@@ -105,16 +97,64 @@ export function dailyBuckets(
   const keys = [...totals.keys(), ...(range.start ? [range.start] : []), ...(range.end ? [range.end] : [])].sort()
   if (keys.length === 0) return { days: [], excluded }
   const days: DayBucket[] = []
-  let first = keys[0]
-  let last = keys[keys.length - 1]
-  const need = (range.minDays ?? 0) - (daysBetween(first, last) + 1)
-  if (need > 0) {
-    const back = range.start && first >= range.start ? Math.min(need, daysBetween(range.start, first)) : range.start ? 0 : need
-    first = addDays(first, -back)
-    last = addDays(last, need - back)
-  }
-  for (let d = first; d <= last; d = addDays(d, 1)) days.push({ day: d, total: totals.get(d) ?? 0 })
+  for (let d = keys[0]; d <= keys[keys.length - 1]; d = addDays(d, 1)) days.push({ day: d, total: totals.get(d) ?? 0 })
   return { days, excluded }
+}
+
+export interface ChartWeek {
+  monday: string
+  days: (DayBucket & { inRange: boolean })[]
+}
+
+const weekday = (day: string) => {
+  const { y, m, d } = parts(day)
+  return (new Date(Date.UTC(y, m, d)).getUTCDay() + 6) % 7 // Monday = 0
+}
+
+/**
+ * Monday-Sunday weeks from the trip start (else first payment day) to the trip end (else last payment day),
+ * widened so no payment falls outside. `initial` is today's week if in bounds, else the latest with spending.
+ */
+export function chartWeeks(
+  items: Payment[],
+  home: string,
+  exponentOf: (code: string) => number,
+  { start, end, today }: { start?: string; end?: string; today: string },
+  tzOffsetMin?: number,
+): { weeks: ChartWeek[]; excluded: number; initial: number } {
+  const { days, excluded } = dailyBuckets(items, home, exponentOf, {}, tzOffsetMin)
+  const firstPaid = days[0]?.day
+  const lastPaid = days[days.length - 1]?.day
+  let first = start ?? firstPaid ?? end
+  let last = end ?? lastPaid ?? start
+  if (!first || !last) return { weeks: [], excluded, initial: 0 }
+  if (firstPaid && firstPaid < first) first = firstPaid
+  if (lastPaid && lastPaid > last) last = lastPaid
+  if (first > last) [first, last] = [last, first]
+  const totals = new Map(days.map((d) => [d.day, d.total]))
+  const weeks: ChartWeek[] = []
+  for (let monday = addDays(first, -weekday(first)); monday <= last; monday = addDays(monday, 7)) {
+    weeks.push({
+      monday,
+      days: Array.from({ length: 7 }, (_, i) => {
+        const day = addDays(monday, i)
+        return { day, total: totals.get(day) ?? 0, inRange: day >= first && day <= last }
+      }),
+    })
+  }
+  const current = today >= first && today <= last ? weeks.findIndex((w) => w.days.some((d) => d.day === today)) : -1
+  const spent = weeks.reduce((found, w, i) => (w.days.some((d) => d.total > 0) ? i : found), 0)
+  return { weeks, excluded, initial: current >= 0 ? current : spent }
+}
+
+/** Monday of a week -> '22 - 28 Dec'; years are added only when not `year`. */
+export function weekLabel(monday: string, year: number): string {
+  const s = parts(monday)
+  const e = parts(addDays(monday, 6))
+  const tail = (y: number) => (y === year ? '' : ` ${y}`)
+  if (s.y !== e.y) return `${s.d} ${MONTHS[s.m]} ${s.y} - ${e.d} ${MONTHS[e.m]} ${e.y}`
+  if (s.m === e.m) return `${s.d} - ${e.d} ${MONTHS[e.m]}${tail(e.y)}`
+  return `${s.d} ${MONTHS[s.m]} - ${e.d} ${MONTHS[e.m]}${tail(e.y)}`
 }
 
 export interface CategoryRow {

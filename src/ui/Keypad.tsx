@@ -1,14 +1,14 @@
 import { useRef } from 'preact/hooks'
-import { Backspace } from './Icons.tsx'
+import { Backspace, ChevronDown } from './Icons.tsx'
 
 interface Props {
   minorUnits: number
   onKey: (key: string) => void
   /** Currency code, for the disabled decimal key's label. */
   code: string
-  /** Collapsed after Done (the pinned bar in PayScreen takes over). */
+  /** Collapsed by the hide arrow (the pinned bar in PayScreen takes over). */
   collapsed?: boolean
-  /** A result exists, so Done is enabled. */
+  /** A result exists, so the keypad can be hidden. */
   canDone?: boolean
   onDone?: () => void
 }
@@ -40,6 +40,16 @@ export function Keypad({ minorUnits, onKey, code, collapsed = false, canDone = f
     <div class="keypad-area">
       <div class="keypad-wrap" data-collapsed={collapsed ? 'true' : 'false'} aria-hidden={collapsed ? 'true' : undefined}>
         <div class="keypad-inner">
+          <button
+            type="button"
+            class="key-hide"
+            data-tour="pay-done"
+            disabled={!canDone}
+            aria-label={canDone ? 'Hide keypad' : 'Hide keypad - type a price first'}
+            onClick={onDone}
+          >
+            <ChevronDown />
+          </button>
     <div class="keypad" role="group" aria-label="Price keypad">
       {ROWS.flat().map((k) => {
         if (k === 'back') {
@@ -77,16 +87,6 @@ export function Keypad({ minorUnits, onKey, code, collapsed = false, canDone = f
           </button>
         )
       })}
-      <button
-        type="button"
-        class="key key-done"
-        data-tour="pay-done"
-        disabled={!canDone}
-        aria-label={canDone ? 'Done' : 'Done - type a price first'}
-        onClick={onDone}
-      >
-        Done
-      </button>
     </div>
         </div>
       </div>

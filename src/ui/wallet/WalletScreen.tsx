@@ -3,7 +3,7 @@ import { ALL_CURRENCIES } from '../../data/index.ts'
 import type { Currency } from '../../data/schema.ts'
 import { filterHistory } from '../../history/history.ts'
 import { money } from '../../lib/money.ts'
-import { isString, readJSON } from '../../lib/storage.ts'
+import { payCurrency } from '../../lib/payCurrency.ts'
 import type { TripFilter } from '../../model/types.ts'
 import { rateFor, toHome } from '../../rates/rates.ts'
 import { navigate } from '../../lib/router.ts'
@@ -78,7 +78,7 @@ function Holding() {
   const [editing, setEditing] = useState<string | null>(null)
   const [topping, setTopping] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const payCode = readJSON('currency', isString, '')
+  const payCode = payCurrency(home)
   const homeCur = byCode(home) ?? ALL_CURRENCIES[0]
   const codes = sortWalletCodes(wallets, payCode).filter((c) => byCode(c))
   const now = new Date()

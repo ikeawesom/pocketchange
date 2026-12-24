@@ -65,21 +65,20 @@
   justify-content: space-between;
   gap: var(--s3);
   width: 100%;
-  min-height: 44px;
-  padding: 0 var(--s2);
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-md);
+  min-height: 52px;
+  padding: 0 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
   color: var(--text);
   font-weight: 600;
   text-align: left;
   transition: box-shadow var(--t-fast) var(--ease);
 }
 
-.set-link-status {
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 0.875rem;
+.set-link:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .set-link-danger {
@@ -92,30 +91,76 @@
 }
 
 .set-card:focus-visible,
-.set-link:focus-visible,
-.set-confirm:focus-visible {
+.set-link:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.set-confirm {
+.set-rate {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s2);
   padding: var(--s4);
   background: var(--surface);
-  border: 1px solid var(--danger);
-  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
 }
 
-.set-confirm p {
-  margin: 0;
-  color: var(--danger);
+.set-rate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.set-rate-line {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.set-rate-pill {
+  flex: none;
+  padding: var(--s1) var(--s3);
+  background: var(--surface-2);
+  border-radius: var(--r-pill);
+  font-size: 0.8125rem;
+}
+
+.set-rate-status {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.set-rate-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+
+.set-refresh-icon {
+  display: flex;
+}
+
+.set-refresh-icon.is-spinning {
+  animation: set-spin 0.9s linear infinite;
+}
+
+@keyframes set-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .set-card,
   .set-link {
     transition: none;
+  }
+
+  .set-refresh-icon.is-spinning {
+    animation: none;
   }
 }

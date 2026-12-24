@@ -4,7 +4,7 @@ import type { Category, Payment } from '../../model/types.ts'
 import { CATEGORY_LABEL } from '../../model/types.ts'
 import { groupByDay } from '../../history/history.ts'
 import { useAppState } from '../../state/AppState.tsx'
-import { ChevronRight, Food, Other, Receipt, Shopping, Stay, Transport } from '../Icons.tsx'
+import { ChevronRight, Food, Other, Shopping, Stay, Transport } from '../Icons.tsx'
 import { PaymentSheet } from '../PaymentSheet.tsx'
 import { dayLabel, timeLabel } from './walletView.ts'
 import '../payments.css'
@@ -41,8 +41,9 @@ export function PaymentList({ items, showTrip, hideEmpty }: Props) {
         <section key={g.day}>
           <h3 class="tl-day">{dayLabel(g.day, now)}</h3>
           {g.items.map((p, i) => {
-            const Icon = p.category ? ICON[p.category] : Receipt
-            const title = p.note ?? (p.category ? CATEGORY_LABEL[p.category] : 'Payment')
+            const category = p.category ?? 'other'
+            const Icon = ICON[category]
+            const title = p.note ?? CATEGORY_LABEL[category]
             const sub = [p.currency, p.changeTotal > 0 ? `change ${money(p.changeTotal, p.currency)}` : 'exact', showTrip ? tripName(p.tripId) : '']
               .filter(Boolean)
               .join(' · ')

@@ -1,8 +1,9 @@
 // Trips tab: list, new/edit sheet and trip detail. Navigates via navigate().
-import { useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../../data/index.ts'
 import { useAppState } from '../../state/AppState.tsx'
-import { isString, readJSON } from '../../lib/storage.ts'
+import { payCurrency, tripHintCode } from '../../lib/payCurrency.ts'
+import { prefersReducedMotion } from '../motion.ts'
 import { money } from '../../lib/money.ts'
 import { CATEGORY_LABEL } from '../../model/types.ts'
 import type { Trip } from '../../model/types.ts'
@@ -13,6 +14,7 @@ import { Screen } from '../Screen.tsx'
 import { Edit, PlusIcon, SuitcaseIcon, Trash } from '../Icons.tsx'
 import { Sheet, useSheetClose } from '../Sheet.tsx'
 import { EmptyState } from '../EmptyState.tsx'
+import { ConfirmDialog } from '../ConfirmDialog.tsx'
 import { FieldError } from '../FieldError.tsx'
 import { PaymentList } from '../wallet/PaymentList.tsx'
 import { TripStats } from './TripStats.tsx'
@@ -27,7 +29,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const figure = (total: number, partial: boolean, home: string) => `${partial ? '≈ ' : ''}${money(total, home)}`
 
 /** Real radio button (44px hit area) for the active-trip choice; the visual ring is the shared `.radio`. */
-function TripRadio({ trip, active, tourKey }: { trip: Trip | null; active: boolean; tourKey?: string }) {
+function TripRadio({ trip, active, tourKey, onPick }: { trip: Trip | null; active: boolean; tourKey?: string; onPick?: (main: Element | null) => void }) {
   const { setActiveTrip } = useAppState()
   return (
     <button
@@ -37,7 +39,11 @@ function TripRadio({ trip, active, tourKey }: { trip: Trip | null; active: boole
       aria-label={active ? `${trip?.name ?? 'No trip'} is the active trip` : `Make ${trip?.name ?? 'No trip'} the active trip`}
       class="trips-radio"
       data-tour={tourKey}
-      onClick={() => !active && setActiveTrip(trip?.id ?? null)}
+      onClick={(e) => {
+        if (active) return
+        if (onPick) onPick(e.currentTarget.closest('.main'))
+        else setActiveTrip(trip?.id ?? null)
+      }}
     >
       <span class="radio" aria-hidden="true" />
     </button>
@@ -76,9 +82,8 @@ function HeroCard({ trip, tourKey }: { trip: Trip; tourKey?: string }) {
   // track instead of filling it; with several days the tallest bar still reaches full height.
   const nonZero = bars.filter((v) => v > 0)
   const max = Math.max(1, ...bars, nonZero.length ? Math.min(...nonZero) * 3 : 1)
-  const hasCategory = items.some((p) => p.category)
   return (
-    <article class="trips-hero">
+    <article class="trips-hero" data-glide={trip.id}>
       <button type="button" class="trips-open" onClick={() => go(`#/trips/${trip.id}`)} aria-label={`Open ${trip.name}`}>
         <span class="trips-hero-name">{trip.name}</span>
         {dates && <span class="trips-muted">{dates}</span>}
@@ -91,18 +96,14 @@ function HeroCard({ trip, tourKey }: { trip: Trip; tourKey?: string }) {
           <span class="trips-figure">{figure(total, partial, home)}</span>
           <span class="trips-muted">{plural(count, 'payment', 'payments')}</span>
         </span>
-        {count > 0 && (
+        {top && (
           <span class="trips-hero-foot">
-            {top && hasCategory ? (
-              <span class="trips-top">
-                <span class="trips-caps">Top category</span>
-                <span class="trips-top-val">
-                  {CATEGORY_LABEL[top.category]} · {top.share}%
-                </span>
+            <span class="trips-top">
+              <span class="trips-caps">Top category</span>
+              <span class="trips-top-val">
+                {CATEGORY_LABEL[top.category]} · {top.share}%
               </span>
-            ) : (
-              <span />
-            )}
+            </span>
             <span class="trips-bars" role="img" aria-label="Spending over the last 7 days">
               {bars.map((v, i) => (
                 <span key={i} class={v > 0 ? 'trips-bar is-on' : 'trips-bar'} style={{ height: `${v > 0 ? Math.max(6, Math.round((v / max) * 36)) : 4}px` }} />
@@ -118,13 +119,13 @@ function HeroCard({ trip, tourKey }: { trip: Trip; tourKey?: string }) {
   )
 }
 
-function TripRow({ trip, active, tourKey }: { trip: Trip | null; active: boolean; tourKey?: string }) {
+function TripRow({ trip, active, tourKey, onPick }: { trip: Trip | null; active: boolean; tourKey?: string; onPick: (main: Element | null) => void }) {
   const { home } = useAppState()
   const { total, partial, count } = useSummary(trip?.id ?? null)
   const dates = trip ? formatTripDates(trip.start, trip.end) : ''
   const sub = count === 0 ? 'No payments yet' : [dates, plural(count, 'payment', 'payments')].filter(Boolean).join(' · ')
   return (
-    <article class="trips-row">
+    <article class="trips-row" data-glide={trip?.id ?? 'none'}>
       <button type="button" class="trips-open trips-row-open" onClick={() => go(`#/trips/${trip?.id ?? 'none'}`)} aria-label={`Open ${trip?.name ?? 'No trip'}`}>
         <span class="trips-row-text">
           <span class="trips-row-line">
@@ -135,7 +136,7 @@ function TripRow({ trip, active, tourKey }: { trip: Trip | null; active: boolean
         </span>
         {count > 0 && <span class="trips-row-spent">{figure(total, partial, home)}</span>}
       </button>
-      <TripRadio trip={trip} active={active} tourKey={tourKey} />
+      <TripRadio trip={trip} active={active} tourKey={tourKey} onPick={onPick} />
     </article>
   )
 }
@@ -150,7 +151,7 @@ function TripSheet({ trip, onClose }: { trip: Trip | null; onClose: () => void }
   const app = useAppState()
   const close = useRef<(after?: () => void) => void>(() => onClose())
   const [name, setName] = useState(trip?.name ?? '')
-  const placeholder = suggestName(readJSON('currency', isString, 'THB'), new Date()).slice(0, TRIP_NAME_MAX)
+  const placeholder = suggestName(tripHintCode(payCurrency(app.home), app.home), new Date()).slice(0, TRIP_NAME_MAX)
   const [start, setStart] = useState(trip?.start ?? '')
   const [end, setEnd] = useState(trip?.end ?? '')
   const [error, setError] = useState<string | null>(null)
@@ -260,26 +261,6 @@ function Detail({ tripId }: { tripId: string }) {
         />
       }
     >
-      {confirming && trip && (
-        <div class="trips-confirm" role="alertdialog" aria-label="Confirm delete">
-          <p>Delete this trip? Its payments move to No trip. Your cash is not changed.</p>
-          <div class="actions">
-            <button type="button" class="btn" onClick={() => setConfirming(false)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="btn btn-danger"
-              onClick={() => {
-                app.deleteTrip(trip.id)
-                go('#/trips')
-              }}
-            >
-              Delete trip
-            </button>
-          </div>
-        </div>
-      )}
       <section class={active ? 'trips-hero trips-summary' : 'trips-hero trips-summary is-idle'} aria-label="Spent">
         <div class="trips-hero-radio">
           <TripRadio trip={trip} active={active} />
@@ -316,13 +297,54 @@ function Detail({ tripId }: { tripId: string }) {
         </a>
       </p>
       {editing && trip && <TripSheet trip={trip} onClose={() => setEditing(false)} />}
+      {confirming && trip && (
+        <ConfirmDialog
+          id="trip-delete"
+          title="Delete this trip?"
+          body="Its payments move to No trip. Your cash is not changed."
+          confirmLabel="Delete trip"
+          onConfirm={() => {
+            app.deleteTrip(trip.id)
+            go('#/trips')
+            app.toast('Trip deleted')
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
     </Screen>
   )
+}
+
+const GLIDE_MS = 420 // --t-slow
+
+/** Cards slide from where they were to where they land when the active trip changes. Transforms on the real
+ *  cards, not a View Transition: WebKit blanked every named element while one ran. */
+function useGlide(activeTrip: string | null) {
+  const from = useRef<{ main: Element; tops: Map<string, number> } | null>(null)
+  const cards = (main: Element) => [...main.querySelectorAll<HTMLElement>('[data-glide]')]
+  useLayoutEffect(() => {
+    const f = from.current
+    from.current = null
+    if (!f || prefersReducedMotion()) return
+    for (const el of cards(f.main)) {
+      const old = f.tops.get(el.dataset.glide!)
+      const dy = old === undefined ? 0 : old - el.getBoundingClientRect().top
+      if (dy === 0) continue
+      const zIndex = el.dataset.glide === (activeTrip ?? 'none') ? 1 : 0 // the picked card passes over the rest
+      el.animate([{ transform: `translateY(${dy}px)`, zIndex }, { transform: 'none', zIndex }], { duration: GLIDE_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+    }
+  }, [activeTrip])
+  return {
+    capture(main: Element | null) {
+      if (main) from.current = { main, tops: new Map(cards(main).map((el) => [el.dataset.glide!, el.getBoundingClientRect().top])) }
+    },
+  }
 }
 
 export function TripsScreen({ tripId }: { tripId: string | null }) {
   const app = useAppState()
   const [creating, setCreating] = useState(false)
+  const glide = useGlide(app.activeTrip)
   if (tripId !== null) return <Detail tripId={tripId} />
 
   const sorted = sortTripsNewestFirst(app.trips)
@@ -332,6 +354,11 @@ export function TripsScreen({ tripId }: { tripId: string | null }) {
   const all = spendSummary(app.history, app.home, exponentOf)
   const empty = app.trips.length === 0 && noTripCount === 0
   const showNone = noTripCount > 0 || app.activeTrip === null
+  const pick = (id: string | null) => (main: Element | null) => {
+    glide.capture(main)
+    app.setActiveTrip(id)
+    if (main) main.scrollTop = 0
+  }
 
   return (
     <Screen
@@ -372,11 +399,13 @@ export function TripsScreen({ tripId }: { tripId: string | null }) {
             </div>
           )}
           <div role="group" aria-label="Active trip" class="trips-list">
-            {activeTrip && <HeroCard trip={activeTrip} tourKey="trips-active" />}
+            {activeTrip && (
+              <HeroCard key={activeTrip.id} trip={activeTrip} tourKey="trips-active" />
+            )}
             {others.map((t) => (
-              <TripRow key={t.id} trip={t} active={false} />
+              <TripRow key={t.id} trip={t} active={false} onPick={pick(t.id)} />
             ))}
-            {showNone && <TripRow trip={null} active={app.activeTrip === null} tourKey={activeTrip ? undefined : 'trips-active'} />}
+            {showNone && <TripRow trip={null} active={app.activeTrip === null} tourKey={activeTrip ? undefined : 'trips-active'} onPick={pick(null)} />}
           </div>
         </>
       )}

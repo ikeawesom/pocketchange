@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../../data/index.ts'
 import { money } from '../../lib/money.ts'
+import { tripHintCode } from '../../lib/payCurrency.ts'
 import { suggestName, TRIP_NAME_MAX } from '../../trips/trips.ts'
 import { rateFor } from '../../rates/rates.ts'
 import { useAppRates, useAppState } from '../../state/AppState.tsx'
@@ -10,10 +11,10 @@ import { CountRows } from '../Stepper.tsx'
 import './onboarding.css'
 
 interface Props {
-  /** Currency currently shown on Pay; default for the trip name and the cash step. */
+  /** Currency currently shown on Pay; behind the trip name hint. */
   payCode: string
-  /** Called after the finish screen's Start. */
-  onDone: () => void
+  /** Called after the finish screen's Start, with the currency of the cash saved (null = none). */
+  onDone: (cashCode: string | null) => void
 }
 
 type Step = 1 | 2 | 3 | 4
@@ -33,12 +34,14 @@ export function Onboarding({ payCode, onDone }: Props) {
   const { cache, overrides } = useAppRates()
   const [step, setStep] = useState<Step>(1)
   const [tripName, setTripName] = useState('')
-  const namePlaceholder = suggestName(payCode, new Date()).slice(0, TRIP_NAME_MAX)
+  const namePlaceholder = suggestName(tripHintCode(payCode, app.home), new Date()).slice(0, TRIP_NAME_MAX)
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [tripMade, setTripMade] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [cashCode, setCashCode] = useState(payCode)
+  // Follows the home currency until the user picks one.
+  const [cashPick, setCashPick] = useState<string | null>(null)
+  const cashCode = cashPick ?? app.home
   const [draft, setDraft] = useState(() => emptyWallet(isoDay(new Date())))
   const [amount, setAmount] = useState('')
   const [saved, setSaved] = useState<{ code: string; minor: number } | null>(null)
@@ -67,6 +70,11 @@ export function Onboarding({ payCode, onDone }: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create the trip')
     }
+  }
+
+  const resetCash = () => {
+    setDraft(emptyWallet(isoDay(new Date())))
+    setAmount('')
   }
 
   const saveCash = () => {
@@ -113,7 +121,14 @@ export function Onboarding({ payCode, onDone }: Props) {
             <p class="fineprint">Prices abroad are shown in your home currency too.</p>
             <label class="field">
               <span class="field-label">Home currency</span>
-              <select class="input" value={app.home} onChange={(e) => app.setHome((e.currentTarget as HTMLSelectElement).value)}>
+              <select
+                class="input"
+                value={app.home}
+                onChange={(e) => {
+                  app.setHome((e.currentTarget as HTMLSelectElement).value)
+                  if (cashPick === null) resetCash()
+                }}
+              >
                 {ALL_CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code} - {c.name}
@@ -178,9 +193,8 @@ export function Onboarding({ payCode, onDone }: Props) {
                   class="input"
                   value={cashCode}
                   onChange={(e) => {
-                    setCashCode((e.currentTarget as HTMLSelectElement).value)
-                    setDraft(emptyWallet(isoDay(new Date())))
-                    setAmount('')
+                    setCashPick((e.currentTarget as HTMLSelectElement).value)
+                    resetCash()
                   }}
                 >
                   {ALL_CURRENCIES.map((c) => (
@@ -237,7 +251,7 @@ export function Onboarding({ payCode, onDone }: Props) {
             </section>
             <p class="fineprint">Change any of this later in Trips, Wallet and Settings.</p>
             <div class="actions">
-              <button type="button" class="btn btn-primary" onClick={onDone}>
+              <button type="button" class="btn btn-primary" onClick={() => onDone(saved?.code ?? null)}>
                 Start
               </button>
             </div>

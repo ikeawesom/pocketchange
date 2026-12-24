@@ -7,6 +7,7 @@ import { CATEGORIES, CATEGORY_LABEL, NOTE_MAX, type Category } from '../model/ty
 import { useAppState } from '../state/AppState.tsx'
 import { itemsTotal, pay, setCount, total } from '../wallet/wallet.ts'
 import { Chip, denomFor } from './Chip.tsx'
+import { Confetti } from './Confetti.tsx'
 import { Food, Other, Shopping, Stay, Transport } from './Icons.tsx'
 import { CountRows } from './Stepper.tsx'
 import { Sheet, useSheetClose } from './Sheet.tsx'
@@ -26,7 +27,7 @@ interface Props {
   onClose: () => void
 }
 
-const STAMP_MS = 650
+const STAMP_MS = 1600
 
 const CATEGORY_ICON: Record<Category, () => JSX.Element> = {
   food: Food,
@@ -115,7 +116,12 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
       return
     }
     setStamp(true)
-    timer.current = window.setTimeout(() => sheetClose.current(onDone), STAMP_MS)
+    timer.current = window.setTimeout(finish, STAMP_MS)
+  }
+  // The timer or a tap on the stamp, whichever comes first.
+  const finish = () => {
+    window.clearTimeout(timer.current)
+    sheetClose.current(onDone)
   }
   const close = () => (recorded ? onDone() : onClose())
 
@@ -167,8 +173,9 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
 
       <div class="field">
         <span class="field-label" id="paid-cat-label">
-          Category (optional)
+          Category
         </span>
+        <span class="fineprint">Nothing picked saves as Other.</span>
         <div class="paid-cats" role="group" aria-labelledby="paid-cat-label">
           {CATEGORIES.map((c) => {
             const Icon = CATEGORY_ICON[c]
@@ -221,7 +228,8 @@ export function PaidSheet({ currency, option, price, wallet: liveWallet, today, 
       )}
 
       {stamp && (
-        <div class="paid-stamp-wrap" aria-hidden="true">
+        <div class="paid-stamp-wrap" aria-hidden="true" onClick={finish}>
+          <Confetti />
           <div class="paid-stamp">PAID</div>
         </div>
       )}

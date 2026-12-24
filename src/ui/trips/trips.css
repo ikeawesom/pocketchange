@@ -257,6 +257,18 @@
   min-height: 24px;
 }
 
+.trips-summary {
+  transition: border-color var(--t-med) var(--ease);
+}
+
+.trips-summary > .trips-caps {
+  transition: color var(--t-med) var(--ease);
+}
+
+.trips-summary:not(.is-idle) > .trips-caps {
+  color: var(--accent-fg);
+}
+
 .trips-summary.is-idle {
   border-color: var(--border);
 }
@@ -277,18 +289,6 @@
   margin: 0;
   font-family: var(--font-head);
   font-size: 1rem;
-}
-
-.trips-confirm {
-  padding: var(--s3);
-  background: var(--warn-bg);
-  border: 1px solid var(--warn);
-  border-radius: var(--r-md);
-  color: var(--warn);
-}
-
-.trips-confirm p {
-  margin: 0 0 var(--s3);
 }
 
 .trips-promo {

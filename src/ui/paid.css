@@ -70,10 +70,18 @@
   align-items: center;
   justify-content: center;
   background: color-mix(in srgb, var(--surface) 80%, transparent);
-  pointer-events: none;
+  cursor: pointer;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .paid-stamp {
+  position: relative; /* above the confetti canvas */
   padding: var(--s2) var(--s5);
   border: 4px solid var(--stamp);
   border-radius: var(--r-sm);

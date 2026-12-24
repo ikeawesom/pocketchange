@@ -222,7 +222,7 @@ button {
   font-size: clamp(40px, 12vw, 56px);
   font-weight: 700;
   line-height: 1.1;
-  padding: var(--s1) 0;
+  padding: 20px 0 var(--s4);
   overflow-wrap: anywhere;
 }
 
@@ -549,8 +549,8 @@ button.price-btn:hover {
   grid-template-columns: repeat(3, 1fr);
   gap: var(--s2);
   /* Inset by the glow spread (4px) inside .keypad-inner (widened by 4px each side) so its
-     overflow clip never cuts a key's glow. Bottom padding spaces Done from the tab bar. */
-  padding: var(--s2) 4px var(--s3);
+     overflow clip never cuts a key's glow. Bottom padding spaces the keys from the tab bar. */
+  padding: var(--s1) 4px var(--s3);
 }
 
 .key {
@@ -577,22 +577,34 @@ button.price-btn:hover {
   background: var(--surface-2);
 }
 
-.key-done {
-  grid-column: 1 / -1;
-  min-height: 52px;
-  font-size: 1.125rem;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
-.key-done:active:not(:disabled) {
-  background: var(--accent);
-}
-
-.key:disabled {
+.key:disabled,
+.key-hide:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* Hide keypad: right-aligned above the keys; the 4px margins leave room for its glow. */
+.key-hide {
+  width: 44px;
+  height: 44px;
+  margin: 4px 4px 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  touch-action: manipulation;
+  transition: box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.key-hide:hover:not(:disabled) {
+  box-shadow: var(--glow);
+}
+
+.key-hide:active:not(:disabled) {
+  background: var(--surface-2);
 }
 
 /* Sheets */
@@ -1093,13 +1105,7 @@ button.price-btn:hover {
   -webkit-appearance: none;
 }
 
-.confirm {
-  padding: var(--s3);
-  background: var(--surface-2);
-  border-radius: var(--r-md);
-}
-
-/* Low-cash bar + toast */
+/* Low-cash bar */
 .low-bar {
   flex: none;
   min-height: 44px;
@@ -1113,59 +1119,132 @@ button.price-btn:hover {
   transition: box-shadow var(--t-fast) var(--ease);
 }
 
-.toast {
+/* Centre badge: every confirmation (useAppState().toast). The wrapper never blocks the page. */
+.confirm-pop-wrap {
   position: fixed;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  top: calc(env(safe-area-inset-top) + 56px + 1px + var(--s2));
-  z-index: 60; /* above sheets (40), below the Paid stamp (100) */
-  width: min(448px, calc(100% - 32px));
+  inset: 0;
+  z-index: 110; /* above sheets (40), dialogs (70) and the Paid stamp (100) */
+  display: grid;
+  place-items: center;
+  padding: var(--s5);
+  pointer-events: none;
+}
+
+.confirm-pop {
+  min-width: 152px;
+  max-width: 260px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--s2);
-  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  gap: var(--s3);
+  padding: var(--s5);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.22);
+  text-align: center;
   cursor: pointer;
-  animation: toast-in 240ms var(--ease-out);
+  pointer-events: auto;
+  animation: badge-in var(--t-slow) var(--ease-spring);
 }
 
-.toast.is-leaving {
-  animation: toast-out 180ms var(--ease-in) forwards;
+.confirm-pop.is-leaving {
+  animation: badge-out 180ms var(--ease-in) forwards;
 }
 
-.toast-icon {
-  flex: none;
+.confirm-pop-ring {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border: 3px solid currentColor;
+  border-radius: 50%;
   color: var(--ok);
 }
 
-.toast-text {
-  flex: 1;
-  min-width: 0;
+.confirm-pop-warn .confirm-pop-ring {
+  color: var(--warn);
 }
 
-@keyframes toast-in {
+.confirm-pop-mark {
+  stroke-dasharray: 1;
+  animation: badge-draw 320ms 160ms var(--ease-out) backwards;
+}
+
+.confirm-pop-text {
+  font-weight: 600;
+}
+
+@keyframes badge-in {
   from {
     opacity: 0;
-    transform: translateY(-12px);
+    transform: scale(0.7);
   }
 }
 
-@keyframes toast-out {
+@keyframes badge-out {
   to {
     opacity: 0;
-    transform: translateY(-12px);
+    transform: scale(0.94);
   }
 }
 
-.toast .btn-ghost {
-  flex: none;
-  color: var(--accent);
-  text-decoration: underline;
+@keyframes badge-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Confirmation dialog (ConfirmDialog.tsx) */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70; /* above sheets (40) */
+  display: grid;
+  place-items: center;
+  padding: var(--s5);
+  background: var(--scrim);
+  animation: fade-in var(--t-fast) var(--ease-out);
+}
+
+.dialog-backdrop.is-closing {
+  animation: fade-out 160ms var(--ease-in) forwards;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 360px;
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s5);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.22);
+  animation: dialog-in var(--t-med) var(--ease-out);
+}
+
+.dialog-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.dialog-body {
+  margin: 0 0 var(--s2);
+  color: var(--muted);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
 }
 
 .trip-switch {
@@ -1444,12 +1523,18 @@ button.price-btn:hover {
 
 /* Short phones (375x667): tighten the Pay stack so the result fits above the keypad bar. */
 @media (max-height: 700px) {
+  .pay-top {
+    padding-bottom: var(--s2);
+  }
   .price {
     font-size: 44px;
-    padding: 0;
+    padding: var(--s3) 0 var(--s2);
   }
   .main {
     gap: var(--s2);
+  }
+  .key {
+    min-height: 48px;
   }
   .tray {
     padding: var(--s2) var(--s4);
@@ -1482,13 +1567,23 @@ button.price-btn:hover {
       opacity: 0;
     }
   }
-  @keyframes toast-in {
+  @keyframes badge-in {
     from {
       opacity: 0;
     }
   }
-  @keyframes toast-out {
+  @keyframes badge-out {
     to {
+      opacity: 0;
+    }
+  }
+  @keyframes badge-draw {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dialog-in {
+    from {
       opacity: 0;
     }
   }

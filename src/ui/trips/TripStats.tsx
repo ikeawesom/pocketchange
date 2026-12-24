@@ -1,11 +1,12 @@
-// Per-trip stats: sliding tabs "Daily" (bar per day) and "By category". Home-currency totals.
+// Per-trip stats: sliding tabs "Daily" (one Monday-Sunday week at a time) and "By category". Home-currency totals.
 import { useState } from 'preact/hooks'
 import { ALL_CURRENCIES } from '../../data/index.ts'
 import { money } from '../../lib/money.ts'
 import { CATEGORY_LABEL } from '../../model/types.ts'
 import type { Payment } from '../../model/types.ts'
+import { ChevronLeft, ChevronRight } from '../Icons.tsx'
 import { dayLabel } from '../wallet/walletView.ts'
-import { categoryTotals, dailyBuckets } from './tripView.ts'
+import { categoryTotals, chartWeeks, dayOf, weekLabel } from './tripView.ts'
 import '../payments.css'
 
 type Tab = 'daily' | 'category'
@@ -15,14 +16,12 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 
 const exponentOf = (code: string) => ALL_CURRENCIES.find((c) => c.code === code)?.minorUnits ?? 2
-const MIN_DAYS = 7
-const SLOT_MIN = 36 // narrowest day slot before the chart scrolls sideways
 const BAR_MAX = 24
-const VIEW_MIN = 320
+const VIEW_W = 340
 const CHART_H = 176
 const PLOT_TOP = 12
 const PLOT_H = 124
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 interface Props {
   items: Payment[]
@@ -32,61 +31,68 @@ interface Props {
 }
 
 function Daily({ items, home, start, end }: Props) {
-  const { days, excluded } = dailyBuckets(items, home, exponentOf, { start, end, minDays: MIN_DAYS })
-  const [sel, setSel] = useState<string | null>(null)
-  if (days.length === 0) return <p class="pay-empty">No payments yet</p>
   const now = new Date()
-  const max = Math.max(1, ...days.map((d) => d.total))
+  const { weeks, excluded, initial } = chartWeeks(items, home, exponentOf, { start, end, today: dayOf(now.getTime()) })
+  const [shown, setShown] = useState<number | null>(null)
+  const [sel, setSel] = useState<string | null>(null)
+  if (weeks.length === 0) return <p class="pay-empty">No payments yet</p>
+  const idx = Math.min(shown ?? initial, weeks.length - 1)
+  const { monday, days } = weeks[idx]
+  const label = weekLabel(monday, now.getFullYear())
+  // One scale across all weeks, so weeks compare.
+  const max = Math.max(1, ...weeks.flatMap((w) => w.days.map((d) => d.total)))
   const ticks = [max, Math.round(max / 2), 0]
   const labels = ticks.map((t) => money(t, home))
   const gutter = Math.max(...labels.map((l) => l.length)) * 6 + 10
-  const W = Math.max(days.length * SLOT_MIN + gutter, VIEW_MIN)
-  const slot = (W - gutter - 6) / days.length
+  const slot = (VIEW_W - gutter - 6) / 7
   const barW = Math.min(BAR_MAX, slot - 10)
-  const every = Math.ceil(24 / slot)
   const base = PLOT_TOP + PLOT_H
   const latest = [...days].reverse().find((d) => d.total > 0)
-  const picked = days.find((d) => d.day === sel) ?? latest
-  const readout = picked ? `${dayLabel(picked.day, now)}: ${money(picked.total, home)}` : 'No rated spending yet'
+  const picked = days.find((d) => d.day === sel && d.inRange) ?? latest
+  const readout = picked ? `${dayLabel(picked.day, now)}: ${money(picked.total, home)}` : 'No spending this week'
   return (
     <>
+      <div class="ts-week">
+        <button type="button" class="icon-btn" aria-label="Previous week" disabled={idx === 0} onClick={() => setShown(idx - 1)}>
+          <ChevronLeft />
+        </button>
+        <span class="ts-week-label" aria-live="polite">
+          {label}
+        </span>
+        <button type="button" class="icon-btn" aria-label="Next week" disabled={idx === weeks.length - 1} onClick={() => setShown(idx + 1)}>
+          <ChevronRight />
+        </button>
+      </div>
       <p class="ts-readout caps" aria-live="polite">
         {readout}
       </p>
-      <div class="ts-scroll">
-        <svg
-          class="ts-chart"
-          viewBox={`0 0 ${W} ${CHART_H}`}
-          style={{ minWidth: `${days.length * SLOT_MIN + gutter}px` }}
-          role="group"
-          aria-label="Spending per day"
-        >
-          <rect class="ts-panel" x={0} y={0} width={W} height={CHART_H} rx={12} />
-          {ticks.map((t, i) => {
-            const y = PLOT_TOP + PLOT_H - (t / max) * PLOT_H
-            return (
-              <g key={i}>
-                <line class={i === 2 ? 'ts-base' : 'ts-grid'} x1={gutter} x2={W - 6} y1={y} y2={y} />
-                <text class="ts-tick" x={gutter - 6} y={y + 3}>
-                  {labels[i]}
-                </text>
-              </g>
-            )
-          })}
-          {days.map((d, i) => {
-            const h = d.total > 0 ? Math.max(3, Math.round((d.total / max) * PLOT_H)) : 0
-            const x = gutter + i * slot
-            const cx = x + slot / 2
-            const month = i === 0 || d.day.slice(8) === '01'
-            const on = picked?.day === d.day
-            return (
-              <g key={d.day}>
-                {h > 0 ? (
-                  <rect class="ts-bar" data-on={on} x={cx - barW / 2} y={base - h} width={barW} height={h} rx={3} />
-                ) : (
-                  <rect class="ts-stub" data-on={on} x={cx - barW / 2} y={base - 2} width={barW} height={2} rx={1} />
-                )}
-                {/* full-slot, full-height hit target (>= 44px) so empty and short days are still tappable */}
+      <svg class="ts-chart" viewBox={`0 0 ${VIEW_W} ${CHART_H}`} role="group" aria-label={`Spending per day, ${label}`}>
+        <rect class="ts-panel" x={0} y={0} width={VIEW_W} height={CHART_H} rx={12} />
+        {ticks.map((t, i) => {
+          const y = PLOT_TOP + PLOT_H - (t / max) * PLOT_H
+          return (
+            <g key={i}>
+              <line class={i === 2 ? 'ts-base' : 'ts-grid'} x1={gutter} x2={VIEW_W - 6} y1={y} y2={y} />
+              <text class="ts-tick" x={gutter - 6} y={y + 3}>
+                {labels[i]}
+              </text>
+            </g>
+          )
+        })}
+        {days.map((d, i) => {
+          const h = d.total > 0 ? Math.max(3, Math.round((d.total / max) * PLOT_H)) : 0
+          const x = gutter + i * slot
+          const cx = x + slot / 2
+          const on = picked?.day === d.day
+          return (
+            <g key={d.day} class={d.inRange ? undefined : 'ts-out'}>
+              {h > 0 ? (
+                <rect class="ts-bar" data-on={on} x={cx - barW / 2} y={base - h} width={barW} height={h} rx={3} />
+              ) : (
+                <rect class="ts-stub" data-on={on} x={cx - barW / 2} y={base - 2} width={barW} height={2} rx={1} />
+              )}
+              {/* full-slot, full-height hit target (>= 44px) so empty and short days are still tappable */}
+              {d.inRange && (
                 <rect
                   class="ts-hit"
                   x={x}
@@ -99,22 +105,17 @@ function Daily({ items, home, start, end }: Props) {
                   onClick={() => setSel(d.day)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel(d.day))}
                 />
-                {i % every === 0 && (
-                  <text class="ts-axis" x={cx} y={base + 16}>
-                    {Number(d.day.slice(8))}
-                  </text>
-                )}
-                {month && (
-                  <text class="ts-axis ts-month" x={cx} y={base + 30}>
-                    {MONTHS[Number(d.day.slice(5, 7)) - 1]}
-                    {d.day.slice(5, 7) === '01' && i > 0 ? ` ${d.day.slice(0, 4)}` : ''}
-                  </text>
-                )}
-              </g>
-            )
-          })}
-        </svg>
-      </div>
+              )}
+              <text class="ts-axis ts-letter" x={cx} y={base + 16}>
+                {LETTERS[i]}
+              </text>
+              <text class="ts-axis" x={cx} y={base + 30}>
+                {Number(d.day.slice(8))}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
       {excluded > 0 && (
         <p class="fineprint ts-note">
           {excluded} {excluded === 1 ? 'payment has' : 'payments have'} no exchange rate and {excluded === 1 ? 'is' : 'are'} left out.

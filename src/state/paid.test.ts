@@ -37,4 +37,10 @@ describe('applyPaid', () => {
     expect(r.history[0].note).toBe('lunch')
     expect(r.history[0].rate).toEqual(rate)
   })
+  it('stores Other when no category was picked, and keeps a picked one', () => {
+    const none = applyPaid({ wallets: {}, history: [], trips: [] }, input, ctx)
+    expect(none.history[0].category).toBe('other')
+    const food = applyPaid({ wallets: {}, history: [], trips: [] }, { ...input, category: 'food' as const }, ctx)
+    expect(food.history[0].category).toBe('food')
+  })
 })

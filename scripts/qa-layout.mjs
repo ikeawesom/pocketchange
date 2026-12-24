@@ -193,23 +193,22 @@ async function checkNav(browser, ctx, seed) {
   }
 }
 
-async function checkToast(browser, ctx, seed) {
+async function checkBadge(browser, ctx, seed) {
   const { context, page } = await newPage(browser, ctx, seed)
   try {
     await open(page, '#/settings')
     // tour-host listens for 'pc:tour' reset -> toast('Tips reset')
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('pc:tour', { detail: 'reset' })))
-    await page.waitForSelector('.toast', { timeout: 3000 })
+    await page.waitForSelector('.confirm-pop', { timeout: 3000 })
     await sleep(500)
     const m = await page.evaluate(() => {
-      const t = document.querySelector('.toast')?.getBoundingClientRect()
-      const b = document.querySelector('.tabbar')?.getBoundingClientRect()
-      return t && b ? { toastBottom: t.bottom, tabTop: b.top } : null
+      const r = document.querySelector('.confirm-pop')?.getBoundingClientRect()
+      return r ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: innerWidth, h: innerHeight } : null
     })
-    if (!m) rec(ctx, 'settings', 'toast', 'FAIL', 'toast or tabbar missing')
-    else rec(ctx, 'settings', 'toast', m.toastBottom <= m.tabTop + 0.5 ? 'PASS' : 'FAIL', `toastBottom=${r1(m.toastBottom)} tabTop=${r1(m.tabTop)}`)
+    const ok = m && Math.abs(m.cx - m.w / 2) <= 1 && Math.abs(m.cy - m.h / 2) <= 1
+    rec(ctx, 'settings', 'badge.centred', ok ? 'PASS' : 'FAIL', m ? `centre=${r1(m.cx)},${r1(m.cy)} of ${m.w}x${m.h}` : 'badge missing')
   } catch (err) {
-    rec(ctx, 'settings', 'toast', 'FAIL', String(err).slice(0, 120))
+    rec(ctx, 'settings', 'badge.centred', 'FAIL', String(err).slice(0, 120))
   } finally {
     await context.close()
   }
@@ -258,30 +257,38 @@ async function checkSheet(browser, ctx, seed) {
   }
 }
 
+// Independent browser contexts run JOBS at a time.
+const JOBS = Number(args.find((a) => a.startsWith('--jobs='))?.slice(7) ?? 4)
+async function runPool(tasks) {
+  let i = 0
+  await Promise.all(Array.from({ length: Math.min(JOBS, tasks.length) }, async () => { while (i < tasks.length) await tasks[i++]() }))
+}
+
 for (const name of browserNames) {
   const engine = ENGINES[name]
   if (!engine) { console.error('unknown browser', name); process.exit(2) }
   const browser = await engine.launch()
+  const tasks = []
   for (const vp of VIEWPORTS) for (const scheme of SCHEMES) for (const variant of ['seeded', 'empty']) {
     const ctx = { browser: name, w: vp.width, h: vp.height, scheme, variant }
     const seed = SEEDS[variant]
     for (const route of ROUTES) {
       if (variant === 'empty' && route === `#/trips/${TRIP_ID}`) continue // no such trip
-      const { context, page } = await newPage(browser, ctx, seed)
-      try {
-        await checkRoute(page, ctx, route)
-      } catch (err) {
-        rec(ctx, route, 'run', 'FAIL', String(err).slice(0, 120))
-      } finally {
-        await context.close()
-      }
+      tasks.push(async () => {
+        const { context, page } = await newPage(browser, ctx, seed)
+        try {
+          await checkRoute(page, ctx, route)
+        } catch (err) {
+          rec(ctx, route, 'run', 'FAIL', String(err).slice(0, 120))
+        } finally {
+          await context.close()
+        }
+      })
     }
-    await checkNav(browser, ctx, seed)
-    if (variant === 'seeded') {
-      await checkToast(browser, ctx, seed)
-      await checkSheet(browser, ctx, seed)
-    }
+    tasks.push(() => checkNav(browser, ctx, seed))
+    if (variant === 'seeded') tasks.push(() => checkBadge(browser, ctx, seed), () => checkSheet(browser, ctx, seed))
   }
+  await runPool(tasks)
   await browser.close()
 }
 

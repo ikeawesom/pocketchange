@@ -13,7 +13,7 @@ import type { History, PaymentRate, ThemeChoice, Trip, Wallets } from '../model/
 import { rateFor } from '../rates/rates.ts'
 import { useRates } from '../rates/useRates.ts'
 import { createTrip as makeTrip, deleteTrip as dropTrip, isTrips, renameTrip } from '../trips/trips.ts'
-import { Toast } from '../ui/Toast.tsx'
+import { ConfirmBadge, type BadgeTone } from '../ui/ConfirmBadge.tsx'
 import { isoDay, sanitizeWallet } from '../wallet/wallet.ts'
 import type { AppStateValue, PaidInput } from './contract.ts'
 import { applyPaid } from './paid.ts'
@@ -79,19 +79,19 @@ export function useAppRates(): AppRates {
 /** Toast state lives here so a message fired just before a reload (backup restore) survives the remount. */
 export function AppStateProvider({ children }: { children: ComponentChildren }) {
   const [epoch, setEpoch] = useState(0)
-  const [toastMsg, setToastMsg] = useState<{ id: number; message: string } | null>(null)
-  const showToast = useCallback((message: string) => setToastMsg({ id: Date.now(), message }), [])
+  const [toastMsg, setToastMsg] = useState<{ id: number; message: string; tone: BadgeTone } | null>(null)
+  const showToast = useCallback((message: string, tone: BadgeTone = 'ok') => setToastMsg({ id: Date.now(), message, tone }), [])
   return (
     <>
       <Inner key={epoch} reload={() => setEpoch((n) => n + 1)} showToast={showToast}>
         {children}
       </Inner>
-      {toastMsg && <Toast id={toastMsg.id} message={toastMsg.message} onDismiss={() => setToastMsg(null)} />}
+      {toastMsg && <ConfirmBadge id={toastMsg.id} message={toastMsg.message} tone={toastMsg.tone} onDismiss={() => setToastMsg(null)} />}
     </>
   )
 }
 
-function Inner({ children, reload, showToast }: { children: ComponentChildren; reload: () => void; showToast: (message: string) => void }) {
+function Inner({ children, reload, showToast }: { children: ComponentChildren; reload: () => void; showToast: (message: string, tone?: BadgeTone) => void }) {
   const [data, setData] = useState<Data>(load)
   const ref = useRef(data)
   const rates = useRates(data.home)
@@ -233,8 +233,8 @@ function Inner({ children, reload, showToast }: { children: ComponentChildren; r
         applyTheme('system')
         reload()
       },
-      toast(message) {
-        showToast(message)
+      toast(message, tone) {
+        showToast(message, tone)
       },
     }
   }, [data, rates, commit, reload, showToast])

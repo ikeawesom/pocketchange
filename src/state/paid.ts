@@ -32,9 +32,9 @@ export function buildPayment(input: PaidInput, ctx: PaidContext): Payment {
     change: input.change,
     override: input.override,
     rate: ctx.rate,
+    category: input.category ?? 'other',
   }
   if (input.note !== undefined) p.note = input.note
-  if (input.category !== undefined) p.category = input.category
   return p
 }
 

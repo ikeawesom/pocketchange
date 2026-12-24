@@ -155,12 +155,6 @@ export const Tag = () => (
   </Svg>
 )
 
-export const Receipt = () => (
-  <Svg sw={1.8}>
-    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
-  </Svg>
-)
-
 export const Info = () => (
   <Svg sw={1.8}>
     <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
