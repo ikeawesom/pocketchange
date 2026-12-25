@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { manifest } from './pwa.manifest.ts'
 
@@ -19,4 +19,9 @@ describe('web app manifest', () => {
   test('carries no personal branding from the reference app', () => {
     expect(JSON.stringify(manifest)).not.toMatch(/rene/i)
   })
+})
+
+test('vercel.json serves launch links as the app', () => {
+  const { rewrites } = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'))
+  expect(rewrites).toEqual([{ source: '/r/:code', destination: '/index.html' }])
 })

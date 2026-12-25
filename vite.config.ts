@@ -34,6 +34,7 @@ export default defineConfig({
         clientsClaim: true,
         // Cache-first app shell: a weak signal never stalls launch (DECISIONS.md 2).
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/_vercel\//],
         cleanupOutdatedCaches: true,
       },
     }),
@@ -42,6 +43,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['**/*.test.ts'],
-    exclude: ['node_modules/**', 'dist/**'],
+    exclude: ['**/node_modules/**', 'dist/**', 'marketing/**'],
   },
 })

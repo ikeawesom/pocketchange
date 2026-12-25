@@ -262,7 +262,7 @@ function DataPage() {
   return (
     <>
     <Page title="Data and privacy">
-      <p class="fineprint">Everything stays on this device. No account, no tracking. The only network request is for exchange rates.</p>
+      <p class="fineprint">Your wallet, trips and payments stay on this device. No account, no ads. Online, the app fetches exchange rates and counts one anonymous visit each time it opens, without cookies.</p>
 
       <button type="button" class="set-link" onClick={exportBackup}>
         <span>Export backup</span>

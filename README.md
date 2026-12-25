@@ -4,7 +4,7 @@ Offline travel cash helper. Enter the price at the till and it shows which notes
 hand over, and what change to expect - for the currency you are travelling with, one-handed,
 with no signal.
 
-Free, no account, no API key. Everything stays on your device.
+Free, no account, no API key. Your wallet, trips and payments stay on your device.
 
 ## What it does
 
@@ -27,9 +27,11 @@ recorded in each file under `src/data/currencies/`. Rarely-seen legal tender is 
 
 ## Privacy and network
 
-All data lives in your browser's localStorage on this device. The only network request is for
-exchange rates, from [open.er-api.com](https://www.exchangerate-api.com) (rates by
-ExchangeRate-API). The app works fully offline with a cached or manual rate. A strict Content
+Your wallet, trips and payments live in your browser's localStorage on this device. Online, the app
+makes two kinds of request: exchange rates from
+[open.er-api.com](https://www.exchangerate-api.com) (rates by ExchangeRate-API), and one anonymous,
+cookieless page view per launch through Vercel Web Analytics on the app's own domain. A page view
+carries only `/` or a launch link code such as `/r/cs-awesom`, never a trip or amount. The app works fully offline with a cached or manual rate. A strict Content
 Security Policy (`vercel.json`) allows no other origin.
 
 ## Develop

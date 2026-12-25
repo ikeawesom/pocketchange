@@ -8,6 +8,7 @@ import './index.css'
 import { App } from './app.tsx'
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx'
 import { updater } from './ui/update/updater.ts'
+import { countVisit } from './lib/analytics.ts'
 import { applyTheme, readTheme } from './lib/theme.ts'
 
 applyTheme(readTheme())
@@ -18,3 +19,4 @@ render(
   document.getElementById('app')!,
 )
 void updater.start()
+countVisit()
